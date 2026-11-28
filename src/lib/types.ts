@@ -35,6 +35,93 @@ export interface Character {
   order: number;
 }
 
+export type Rank = 'GREENHORN' | 'DRIFTER' | 'OUTLAW' | 'GUNSLINGER' | 'LEGEND';
+
+export interface WalletSummary {
+  wallet: {
+    balance: number;
+    lifetimeEarned: number;
+    openedOn: string;
+    ledgerSum: number;
+    ledgerEntries: number;
+    reconciled: boolean;
+  };
+  drop: {
+    day: string;
+    rank: Rank;
+    amount: number;
+    claimable: boolean;
+    blocked: 'FIRST_DAY' | 'CLAIMED' | null;
+    nextClaimAt: string | null;
+  };
+  dropTable: { rank: Rank; amount: number }[];
+}
+
+export interface LedgerEntry {
+  id: number;
+  type: 'SIGNUP_GRANT' | 'WELCOME_BONUS' | 'DAILY_DROP';
+  amount: number;
+  balanceAfter: number;
+  reference: string;
+  createdAt: string;
+}
+
+export type PaidActionId = 'POSSE_PASS' | 'SYNDICATE_PARDON' | 'DRINK' | 'MEGAPHONE_PIN';
+export type SplitLegId = 'BURN' | 'USDY' | 'PAXG' | 'SOL' | 'REWARD_POOL';
+export type PaymentMode = 'mock' | 'devnet';
+
+export interface PaymentCatalog {
+  /** null while paid actions are switched off. */
+  mode: PaymentMode | null;
+  demoTools: boolean;
+  priceUsd: number;
+  token: { symbol: string; decimals: number; mint: string | null };
+  vaultAddress: string | null;
+  split: { leg: SplitLegId; label: string; bps: number }[];
+  actions: {
+    id: PaidActionId;
+    label: string;
+    usdCents: number;
+    amount: string;
+    legs: { leg: SplitLegId; bps: number; amount: string }[];
+  }[];
+}
+
+export interface Payment {
+  id: string;
+  action: PaidActionId;
+  label: string;
+  status: 'PENDING' | 'SETTLED';
+  mode: PaymentMode;
+  usdCents: number;
+  priceUsd: number;
+  amountBase: string;
+  amount: string;
+  vaultAddress: string;
+  mintAddress: string | null;
+  memo: string;
+  txSignature: string | null;
+  createdAt: string;
+  settledAt: string | null;
+  legs: { leg: SplitLegId; bps: number; amountBase: string; amount: string; simulated: boolean }[];
+}
+
+export interface AuditEntry {
+  id: number;
+  event: string;
+  paymentId: string | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface DemoCounts {
+  balance: number;
+  ledgerEntries: number;
+  settledPayments: number;
+  splitLegs: number;
+  auditRows: number;
+}
+
 export interface Profile {
   walletAddress: string;
   username: string | null;

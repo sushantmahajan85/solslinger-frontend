@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- portrait is served pre-optimised by the API */
 import { WalletChip } from '@/components/wallet/WalletChip';
 import type { Profile } from '@/lib/types';
+import { CreditsChip } from './CreditsChip';
 import styles from './Lobby.module.css';
 
 export function ProfileBadge({ profile }: { profile: Profile }) {
@@ -20,6 +21,7 @@ export function ProfileBadge({ profile }: { profile: Profile }) {
           </span>
         </span>
       </div>
+      <CreditsChip />
       <WalletChip />
     </div>
   );

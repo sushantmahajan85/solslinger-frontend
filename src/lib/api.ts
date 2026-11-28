@@ -1,11 +1,23 @@
 import { API_URL } from './config';
-import type { Character, Faction, Profile } from './types';
+import type {
+  AuditEntry,
+  Character,
+  DemoCounts,
+  Faction,
+  LedgerEntry,
+  PaidActionId,
+  Payment,
+  PaymentCatalog,
+  Profile,
+  WalletSummary,
+} from './types';
 
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly details?: { paymentId?: string },
   ) {
     super(message);
   }
@@ -33,6 +45,7 @@ async function request<T>(path: string, init: RequestInit & { token?: string | n
       response.status,
       body?.error?.code ?? 'UNKNOWN_ERROR',
       body?.error?.message ?? 'Something went wrong. Please try again.',
+      body?.error?.details,
     );
   }
   return body as T;
@@ -61,6 +74,27 @@ export const api = {
     post<{ profile: Profile }>('/me/faction', { faction, acknowledgePermanent: true }, token),
   chooseCharacter: (token: string, character: string) =>
     post<{ profile: Profile }>('/me/character', { character }, token),
+  wallet: (token: string) => request<WalletSummary>('/wallet', { token }),
+  ledger: (token: string) => request<{ entries: LedgerEntry[] }>('/wallet/ledger', { token }),
+  claimDailyDrop: (token: string) => post<WalletSummary & { claimed: number }>('/wallet/daily-claim', {}, token),
+  paymentCatalog: (token: string) => request<PaymentCatalog>('/payments/catalog', { token }),
+  createPayment: (token: string, action: PaidActionId) => post<{ payment: Payment }>('/payments', { action }, token),
+  confirmPayment: (token: string, id: string, signature: string, { failMidway = false } = {}) =>
+    request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({ signature }),
+      token,
+      // Honoured only while the API runs with demo tools on.
+      ...(failMidway && { headers: { 'x-demo-fail': 'mid-settlement' } }),
+    }),
+  payment: (token: string, id: string) =>
+    request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}`, { token }),
+  payments: (token: string) => request<{ payments: Payment[] }>('/payments', { token }),
+  audit: (token: string) => request<{ entries: AuditEntry[] }>('/audit', { token }),
+  demoCounts: (token: string) => request<DemoCounts>('/demo/counts', { token }),
+  demoNextDay: (token: string) => post<{ day: string }>('/demo/next-day', {}, token),
+  demoFaucet: (token: string) =>
+    post<{ signature: string; slinger: number; lamports: number }>('/demo/faucet', {}, token),
   factions: () => request<{ factions: Faction[] }>('/factions'),
   factionCharacters: (slug: string) =>
     request<{ faction: Faction; characters: Character[] }>(`/factions/${encodeURIComponent(slug)}/characters`),
