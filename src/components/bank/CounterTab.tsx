@@ -174,6 +174,7 @@ export function CounterTab({ data, token, refresh }: { data: BankData; token: st
             key={action.id}
             className={`${styles.card} ${styles.product} ${action.id === 'POSSE_PASS' ? styles.featured : ''}`}
           >
+            {action.id === 'POSSE_PASS' ? <span className={styles.featuredTag}>Featured</span> : null}
             <div className={styles.cardHead}>
               <h2 className={styles.productName}>{action.label}</h2>
               <span className={styles.usd}>{formatUsd(action.usdCents)}</span>

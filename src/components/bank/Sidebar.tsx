@@ -37,9 +37,9 @@ function Countdown({ until, onDone }: { until: string; onDone: () => void }) {
   const remaining = now === null ? null : Math.max(0, Date.parse(until) - now);
   return (
     <div className={styles.countdown}>
-      <p>
-        Next drop in{' '}
-        <strong className={styles.number}>{remaining === null ? '--:--:--' : formatCountdown(remaining)}</strong>
+      <p className={styles.countdownRow}>
+        <span>Next drop in</span>
+        <strong className={styles.clock}>{remaining === null ? '--:--:--' : formatCountdown(remaining)}</strong>
       </p>
       <div className={styles.track} aria-hidden="true">
         <span style={{ width: `${remaining === null ? 0 : 100 - Math.min(100, (remaining / DAY_MS) * 100)}%` }} />
@@ -53,6 +53,7 @@ export function Sidebar({ data, token, refresh }: { data: BankData; token: strin
   const { wallet, drop, dropTable } = data.summary;
   const toast = useToast();
   const [claiming, setClaiming] = useState(false);
+  const myRank = dropTable.findIndex((row) => row.rank === drop.rank);
 
   const claim = async () => {
     setClaiming(true);
@@ -73,7 +74,9 @@ export function Sidebar({ data, token, refresh }: { data: BankData; token: strin
         <h2 id="balance-heading" className={styles.overline}>
           Alpha Credits
         </h2>
-        <p className={styles.balance}>{formatCredits(wallet.balance)}</p>
+        <p className={styles.balance}>
+          {formatCredits(wallet.balance)} <span className={styles.unit}>AC</span>
+        </p>
         <StatusIndicator tone={wallet.reconciled ? 'success' : 'error'}>
           {wallet.reconciled
             ? `Matches the ledger (${wallet.ledgerEntries} entries)`
@@ -86,7 +89,7 @@ export function Sidebar({ data, token, refresh }: { data: BankData; token: strin
           <h2 id="drop-heading" className={styles.cardTitle}>
             Daily drop
           </h2>
-          <strong className={styles.accent}>+{formatCredits(drop.amount)} AC</strong>
+          <strong className={styles.chip}>+{formatCredits(drop.amount)} AC</strong>
         </div>
         {drop.claimable ? (
           <Button onClick={() => void claim()} loading={claiming} loadingLabel="Collecting" fullWidth>
@@ -104,24 +107,27 @@ export function Sidebar({ data, token, refresh }: { data: BankData; token: strin
       </section>
 
       <section className={styles.card} aria-labelledby="ranks-heading">
-        <h2 id="ranks-heading" className={styles.cardTitle}>
-          Rank ladder
-        </h2>
-        <ul className={styles.ranks}>
-          {dropTable.map((row) => {
-            const mine = row.rank === drop.rank;
+        <div className={styles.cardHead}>
+          <h2 id="ranks-heading" className={styles.cardTitle}>
+            Rank ladder
+          </h2>
+          <span className={styles.fine}>Daily drop</span>
+        </div>
+        <ol className={styles.ranks}>
+          {dropTable.map((row, index) => {
+            const state = index < myRank ? 'passed' : index === myRank ? 'current' : 'locked';
             return (
-              <li key={row.rank} aria-current={mine ? 'true' : undefined}>
+              <li key={row.rank} data-state={state} aria-current={state === 'current' ? 'true' : undefined}>
                 <span className={styles.diamond} aria-hidden="true" />
-                <span>
+                <span className={styles.rankName}>
                   {titleCase(row.rank)}
-                  {mine ? ' (you)' : ''}
+                  {state === 'current' ? <span className={styles.you}>You</span> : null}
                 </span>
                 <span className={styles.number}>{formatCredits(row.amount)} AC</span>
               </li>
             );
           })}
-        </ul>
+        </ol>
       </section>
     </aside>
   );

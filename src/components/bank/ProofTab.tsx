@@ -3,6 +3,7 @@
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { ChevronDownIcon } from '@/components/ui/Icons';
 import { StatusIndicator } from '@/components/ui/Status';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError, api } from '@/lib/api';
@@ -62,6 +63,8 @@ export function ProofTab({ data, token, refresh }: { data: BankData; token: stri
   const { catalog, payments, summary } = data;
   const [busy, setBusy] = useState<TestId | 'day' | null>(null);
   const [results, setResults] = useState<Partial<Record<TestId, Outcome>>>({});
+  // Result details start open after every run; each can then be folded away.
+  const [collapsed, setCollapsed] = useState<Partial<Record<TestId, boolean>>>({});
   const [counts, setCounts] = useState<DemoCounts | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   // A signed payment whose settlement was deliberately broken, waiting to be retried.
@@ -92,6 +95,7 @@ export function ProofTab({ data, token, refresh }: { data: BankData; token: stri
     setBusy(id);
     const outcome = await work().catch((err: unknown) => ({ passed: false, lines: [errorMessage(err)] }));
     setResults((current) => ({ ...current, [id]: outcome }));
+    setCollapsed((current) => ({ ...current, [id]: false }));
     await finish();
   };
 
@@ -245,22 +249,42 @@ export function ProofTab({ data, token, refresh }: { data: BankData; token: stri
     },
   ];
 
+  const toggle = (id: TestId) => setCollapsed((current) => ({ ...current, [id]: !current[id] }));
+
   return (
     <>
-      <div className={styles.demoBar}>
-        <p className={styles.note}>
-          Demo controls. Each test calls the same endpoints the game uses.
-          {catalog.mode === 'devnet' ? ' Payment tests send a real $1 devnet test transfer.' : ''}
-        </p>
-        <Button
-          variant="secondary"
-          onClick={() => void nextDay()}
-          loading={busy === 'day'}
-          disabled={Boolean(busy)}
-        >
-          Move to next day
-        </Button>
-      </div>
+      <section className={styles.demoBar} aria-labelledby="demo-heading">
+        <div className={styles.demoHead}>
+          <div className={styles.demoText}>
+            <h2 id="demo-heading" className={styles.overline}>
+              Demo controls
+            </h2>
+            <p className={styles.note}>
+              Each test calls the same endpoints the game uses.
+              {catalog.mode === 'devnet' ? ' Payment tests send a real $1 devnet test transfer.' : ''}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => void nextDay()}
+            loading={busy === 'day'}
+            disabled={Boolean(busy)}
+          >
+            Move to next day
+          </Button>
+        </div>
+
+        {counts ? (
+          <dl className={styles.counts}>
+            {COUNT_LABELS.map(([key, label]) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd className={styles.number}>{formatCredits(counts[key])}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </section>
 
       <ol className={styles.tests} aria-live="polite">
         {tests.map((test, index) => {
@@ -268,23 +292,11 @@ export function ProofTab({ data, token, refresh }: { data: BankData; token: stri
           return (
             <li key={test.id} className={styles.test} data-passed={result?.passed}>
               <span className={styles.testNumber} aria-hidden="true">
-                {index + 1}
+                {result ? (result.passed ? '✓' : '!') : index + 1}
               </span>
               <div className={styles.testBody}>
                 <h2 className={styles.testTitle}>{test.title}</h2>
                 <p className={styles.note}>{test.expect}</p>
-                {result ? (
-                  <>
-                    <StatusIndicator tone={result.passed ? 'success' : 'error'}>
-                      {result.passed ? 'Passed' : 'Check the result'}
-                    </StatusIndicator>
-                    {result.lines.map((line) => (
-                      <p key={line} className={styles.fine}>
-                        {line}
-                      </p>
-                    ))}
-                  </>
-                ) : null}
               </div>
               <Button
                 onClick={test.start}
@@ -295,39 +307,69 @@ export function ProofTab({ data, token, refresh }: { data: BankData; token: stri
               >
                 {test.action}
               </Button>
+              {result ? (
+                <div className={styles.testResult}>
+                  <div className={styles.resultHead}>
+                    <StatusIndicator tone={result.passed ? 'success' : 'error'}>
+                      {result.passed ? 'Passed' : 'Check the result'}
+                    </StatusIndicator>
+                    <button
+                      type="button"
+                      className={styles.foldButton}
+                      aria-expanded={!collapsed[test.id]}
+                      aria-controls={`result-${test.id}`}
+                      onClick={() => toggle(test.id)}
+                    >
+                      <ChevronDownIcon size={14} className={styles.chevron} data-open={!collapsed[test.id]} />
+                      {collapsed[test.id] ? 'Show details' : 'Hide details'}
+                      <span className="visually-hidden">: {test.title}</span>
+                    </button>
+                  </div>
+                  <div
+                    id={`result-${test.id}`}
+                    className={styles.fold}
+                    data-collapsed={Boolean(collapsed[test.id])}
+                    inert={collapsed[test.id] || undefined}
+                  >
+                    <div>
+                      <div className={styles.resultLines}>
+                        {result.lines.map((line) => (
+                          <p key={line}>{line}</p>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </li>
           );
         })}
       </ol>
 
-      {counts ? (
-        <dl className={styles.counts}>
-          {COUNT_LABELS.map(([key, label]) => (
-            <div key={key}>
-              <dt>{label}</dt>
-              <dd className={styles.number}>{formatCredits(counts[key])}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-
-      <section className={styles.card} aria-labelledby="audit-heading">
-        <h2 id="audit-heading" className={styles.cardTitle}>
-          Audit log (latest 100)
-        </h2>
-        <ul className={styles.audit}>
-          {audit.map((entry) => (
-            <li key={entry.id}>
-              <strong>{entry.event}</strong>
-              <span>
-                {Object.entries(entry.data)
-                  .map(([key, value]) => `${key}=${String(value)}`)
-                  .join(' · ')}
-              </span>
-              <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
-            </li>
-          ))}
-        </ul>
+      <section className={`${styles.card} ${styles.auditCard}`} aria-labelledby="audit-heading">
+        <div className={styles.cardHead}>
+          <h2 id="audit-heading" className={styles.cardTitle}>
+            Audit log
+          </h2>
+          <span className={styles.fine}>Latest {audit.length} of 100</span>
+        </div>
+        {audit.length ? (
+          <ul className={styles.audit}>
+            {audit.map((entry) => (
+              <li key={entry.id}>
+                <strong>{entry.event}</strong>
+                <span>
+                  {Object.entries(entry.data)
+                    .map(([key, value]) => `${key}=${String(value)}`)
+                    .join(' · ')}
+                </span>
+                <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.note}>No audit rows yet.</p>
+        )}
       </section>
     </>
   );

@@ -55,23 +55,29 @@ export function BankScreen() {
 
   const tabs = TABS.filter((item) => item.id !== 'proof' || data?.catalog.demoTools);
   const mode = data?.catalog.mode;
+  const counts: Partial<Record<TabId, number>> = data
+    ? { receipts: data.payments.length, ledger: data.ledger.length }
+    : {};
 
   return (
     <div className={styles.shell} data-faction={profile?.faction?.themeKey}>
       <header className={styles.header}>
-        <BrandMark href={null} compact />
-        <Link href="/lobby" className={styles.back}>
-          <ArrowLeftIcon size={16} /> Back to the saloon
-        </Link>
-        {mode ? <span className={styles.network}>{mode === 'devnet' ? 'Devnet test funds' : 'Sandbox mode'}</span> : null}
-        <WalletChip />
+        <div className={styles.headerInner}>
+          <BrandMark href={null} compact />
+          <Link href="/lobby" className={styles.back} aria-label="Back to the saloon">
+            <ArrowLeftIcon size={16} /> <span>Back to the saloon</span>
+          </Link>
+          {mode ? <span className={styles.network}>{mode === 'devnet' ? 'Devnet test funds' : 'Sandbox mode'}</span> : null}
+          <WalletChip />
+        </div>
       </header>
 
       <div className={styles.layout}>
         {data ? <Sidebar data={data} token={token} refresh={refresh} /> : null}
 
         <main className={styles.main}>
-          <div>
+          <div className={styles.intro}>
+            <p className={styles.overline}>The Bleeding Banks</p>
             <h1 className={styles.title}>The Bank</h1>
             <p className={styles.subtitle}>Spend $SLINGER, follow every share, check every credit.</p>
           </div>
@@ -96,6 +102,11 @@ export function BankScreen() {
                     onClick={() => setTab(item.id)}
                   >
                     {item.label}
+                    {counts[item.id] !== undefined ? (
+                      <span className={styles.tabCount}>
+                        {counts[item.id]}
+                      </span>
+                    ) : null}
                   </button>
                 ))}
               </div>
