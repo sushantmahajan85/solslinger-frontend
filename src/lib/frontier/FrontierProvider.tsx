@@ -1,0 +1,418 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { PayDialog, type PayAction } from '@/components/bank/PayDialog';
+import { useToast } from '@/components/ui/Toast';
+import { api } from '@/lib/api';
+import { formatCredits } from '@/lib/format';
+import { fetchTokenBalance } from '@/lib/slingerPay';
+import type { Character, FactionTheme, PaidActionId, Payment, PaymentCatalog, Profile, Rank, WalletSummary } from '@/lib/types';
+import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
+import { higherRank, pathProgress, readJson, useCharacterCatalog, utcDayKey, writeJson, type CharacterCatalog } from './hooks';
+import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
+import styles from './FrontierProvider.module.css';
+
+/* ---------------------------------------------------------------- Persisted prototype state */
+
+export interface DuelRecord {
+  id: string;
+  opponentId: string;
+  tier: DuelTierId;
+  won: boolean;
+  score: string;
+  at: number;
+  kind: 'duel' | 'bounty-claim' | 'bounty-defense' | 'revenge';
+}
+
+export interface BloodDebt {
+  id: string;
+  hunterId: string;
+  bounty: number;
+  expiresAt: number;
+  status: 'open' | 'won' | 'lost' | 'coward' | 'expired';
+  fine?: number;
+}
+
+interface PrototypeState {
+  day: string;
+  blocked: string[];
+  peeksUsed: number;
+  renownMessages: number;
+  acDelta: number;
+  acEarned: number;
+  streak: number;
+  seriesWins: number;
+  standYourGround: number;
+  revengeWins: number;
+  bountiesClaimed: number;
+  bountyActionDay: string | null;
+  bountyOutcomes: Record<string, 'claimed' | 'missed' | 'defended' | 'lost'>;
+  cooldowns: Record<string, number>;
+  yellowBelly: Record<string, number>;
+  bloodDebts: BloodDebt[];
+  duels: DuelRecord[];
+  posseLocal: boolean;
+  pardon: { from: FactionTheme; to: FactionTheme; characterSlug: string; at: number } | null;
+}
+
+const freshState = (now: number): PrototypeState => ({
+  day: utcDayKey(now),
+  blocked: [],
+  peeksUsed: 0,
+  renownMessages: 0,
+  acDelta: 0,
+  acEarned: 0,
+  streak: 1,
+  seriesWins: 2,
+  standYourGround: 0,
+  revengeWins: 0,
+  bountiesClaimed: 1,
+  bountyActionDay: null,
+  bountyOutcomes: {},
+  cooldowns: {},
+  yellowBelly: {},
+  bloodDebts: [
+    {
+      id: 'bd-seeded',
+      hunterId: SEEDED_BLOOD_DEBT.hunterId,
+      bounty: SEEDED_BLOOD_DEBT.bounty,
+      expiresAt: now + SEEDED_BLOOD_DEBT.hoursLeft * TIME.HOUR,
+      status: 'open',
+    },
+  ],
+  duels: DUEL_HISTORY.map((d) => ({ ...d, at: now - d.minutesAgo * TIME.MINUTE, kind: 'duel' as const })),
+  posseLocal: false,
+  pardon: null,
+});
+
+/** Daily counters reset at 00:00 UTC; everything else carries over. */
+function loadState(wallet: string): PrototypeState {
+  const now = Date.now();
+  const stored = readJson<PrototypeState | null>(`solslinger.frontier.${wallet}`, null);
+  if (!stored) return freshState(now);
+  const today = utcDayKey(now);
+  return stored.day === today
+    ? { ...freshState(now), ...stored }
+    : { ...freshState(now), ...stored, day: today, peeksUsed: 0, renownMessages: 0, bountyOutcomes: {} };
+}
+
+/* ---------------------------------------------------------------- Context */
+
+export interface Me {
+  id: 'me';
+  username: string;
+  walletAddress: string;
+  faction: FactionTheme;
+  characterSlug: string;
+  character: Character | null;
+  rank: Rank;
+  verified: boolean;
+}
+
+interface PayOptions {
+  /** Shown at the top of the shared payment dialog. */
+  context?: React.ReactNode;
+  onSettled?: (payment: Payment) => void;
+}
+
+interface FrontierValue {
+  profile: Profile;
+  token: string;
+  me: Me;
+  characters: CharacterCatalog | null;
+  characterBySlug: (slug: string) => Character | null;
+  summary: WalletSummary | null;
+  paymentCatalog: PaymentCatalog | null;
+  payments: Payment[];
+  /** USD value of the $SLINGER held, or null when it cannot be read (sandbox mode, RPC down). */
+  slingerUsd: number | null;
+  slingerHeld: string | null;
+  refreshBank: () => Promise<void>;
+  acBalance: number;
+  lifetimeAc: number;
+  posseOwned: boolean;
+  priceOf: (id: PaidActionId) => { label: string; usdCents: number; amount: string | null };
+  pay: (id: PaidActionId, options?: PayOptions) => void;
+
+  state: PrototypeState;
+  players: MockPlayer[];
+  isBlocked: (id: string) => boolean;
+  block: (id: string) => void;
+  unblock: (id: string) => void;
+  peekLimit: number;
+  peeksLeft: number;
+  takePeek: () => boolean;
+  /** Returns true while the message still earns renown today. */
+  recordMessage: () => boolean;
+  recordDuel: (record: Omit<DuelRecord, 'id' | 'at'>, stake: number, payout: number) => void;
+  adjustAc: (amount: number) => void;
+  startCooldown: (opponentId: string) => void;
+  bountyActionUsed: boolean;
+  recordBounty: (characterSlug: string, outcome: PrototypeState['bountyOutcomes'][string]) => void;
+  addBloodDebt: (hunterId: string, bounty: number) => void;
+  updateBloodDebt: (id: string, patch: Partial<BloodDebt>) => void;
+  markYellowBelly: (playerId: string) => void;
+  recordPardon: (to: FactionTheme, characterSlug: string) => void;
+  medalProgress: Record<MedalId, number>;
+}
+
+const FrontierContext = createContext<FrontierValue | null>(null);
+
+/** Mounted once the player is signed in, inside the Frontier layout (keyed by wallet). */
+export function FrontierProvider({ profile, token, children }: { profile: Profile; token: string; children: React.ReactNode }) {
+  const toast = useToast();
+  const { catalog: characters } = useCharacterCatalog();
+  const [state, setState] = useState<PrototypeState>(() => loadState(profile.walletAddress));
+  const [summary, setSummary] = useState<WalletSummary | null>(null);
+  const [paymentCatalog, setPaymentCatalog] = useState<PaymentCatalog | null>(null);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [slingerHeld, setSlingerHeld] = useState<string | null>(null);
+  const [paying, setPaying] = useState<({ action: PayAction } & PayOptions) | null>(null);
+
+  useEffect(() => writeJson(`solslinger.frontier.${profile.walletAddress}`, state), [state, profile.walletAddress]);
+
+  const refreshBank = useCallback(async () => {
+    const [nextSummary, nextCatalog, nextPayments] = await Promise.allSettled([
+      api.wallet(token),
+      api.paymentCatalog(token),
+      api.payments(token),
+    ]);
+    if (nextSummary.status === 'fulfilled') setSummary(nextSummary.value);
+    if (nextCatalog.status === 'fulfilled') setPaymentCatalog(nextCatalog.value);
+    if (nextPayments.status === 'fulfilled') setPayments(nextPayments.value.payments);
+  }, [token]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.allSettled([api.wallet(token), api.paymentCatalog(token), api.payments(token)]).then(([s, c, p]) => {
+      if (cancelled) return;
+      if (s.status === 'fulfilled') setSummary(s.value);
+      if (c.status === 'fulfilled') setPaymentCatalog(c.value);
+      if (p.status === 'fulfilled') setPayments(p.value.payments);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  // $SLINGER held, read straight from devnet; sandbox mode holds no tokens.
+  const mint = paymentCatalog?.mode === 'devnet' ? paymentCatalog.token.mint : null;
+  const decimals = paymentCatalog?.token.decimals ?? 0;
+  useEffect(() => {
+    if (!mint) return;
+    let cancelled = false;
+    fetchTokenBalance(profile.walletAddress, mint, decimals)
+      .then((held) => {
+        if (!cancelled) setSlingerHeld(held);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [mint, decimals, profile.walletAddress, payments.length]);
+
+  const slingerUsd = slingerHeld !== null && paymentCatalog ? Number(slingerHeld) * paymentCatalog.priceUsd : null;
+  const posseOwned =
+    state.posseLocal || payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED');
+
+  const characterBySlug = useCallback((slug: string) => characters?.bySlug.get(slug) ?? null, [characters]);
+
+  const lifetimeAc = (summary?.wallet.lifetimeEarned ?? 0) + state.acEarned;
+  const me = useMemo<Me>(() => {
+    const faction = state.pardon?.to ?? profile.faction?.themeKey ?? 'outlaws';
+    const characterSlug = state.pardon?.characterSlug ?? profile.character?.slug ?? '';
+    const rank = higherRank(pathProgress('credits', lifetimeAc).rank, pathProgress('wallet', slingerUsd ?? 0).rank);
+    return {
+      id: 'me',
+      username: profile.username ?? 'Unnamed drifter',
+      walletAddress: profile.walletAddress,
+      faction,
+      characterSlug,
+      character: characters?.bySlug.get(characterSlug) ?? (state.pardon ? null : profile.character),
+      rank,
+      verified: posseOwned,
+    };
+  }, [state.pardon, profile, lifetimeAc, slingerUsd, characters, posseOwned]);
+
+  const priceOf = useCallback(
+    (id: PaidActionId) => {
+      const live = paymentCatalog?.actions.find((a) => a.id === id);
+      return live
+        ? { label: live.label, usdCents: live.usdCents, amount: `${live.amount} ${paymentCatalog?.token.symbol ?? ''}`.trim() }
+        : { ...PAID_ACTION_FALLBACK[id], amount: null };
+    },
+    [paymentCatalog],
+  );
+
+  const pay = useCallback(
+    (id: PaidActionId, options: PayOptions = {}) => {
+      if (!paymentCatalog) {
+        toast.show({ tone: 'info', title: 'The Bank is still opening', message: 'Try again in a moment.' });
+        return;
+      }
+      if (!paymentCatalog.mode) {
+        toast.show({ tone: 'error', title: 'The counter is closed', message: 'Paid actions are not switched on yet.' });
+        return;
+      }
+      const action = paymentCatalog.actions.find((a) => a.id === id);
+      if (!action) {
+        toast.show({ tone: 'error', title: 'Not for sale yet', message: `${PAID_ACTION_FALLBACK[id].label} is not in the catalog.` });
+        return;
+      }
+      setPaying({ action, ...options });
+    },
+    [paymentCatalog, toast],
+  );
+
+  /* ---- prototype actions ---- */
+  const update = useCallback((patch: (s: PrototypeState) => Partial<PrototypeState>) => {
+    setState((current) => ({ ...current, ...patch(current) }));
+  }, []);
+
+  const peekLimit = posseOwned ? LOUNGE.peeksPerDay.posse : LOUNGE.peeksPerDay.free;
+  const peeksLeft = Math.max(0, peekLimit - state.peeksUsed);
+
+  const value = useMemo<FrontierValue>(() => {
+    const blocked = new Set(state.blocked);
+    return {
+      profile,
+      token,
+      me,
+      characters,
+      characterBySlug,
+      summary,
+      paymentCatalog,
+      payments,
+      slingerUsd,
+      slingerHeld,
+      refreshBank,
+      acBalance: (summary?.wallet.balance ?? 0) + state.acDelta,
+      lifetimeAc,
+      posseOwned,
+      priceOf,
+      pay,
+      state,
+      players: PLAYERS.filter((player) => !blocked.has(player.id)),
+      isBlocked: (id) => blocked.has(id),
+      block: (id) => update((s) => ({ blocked: s.blocked.includes(id) ? s.blocked : [...s.blocked, id] })),
+      unblock: (id) => update((s) => ({ blocked: s.blocked.filter((b) => b !== id) })),
+      peekLimit,
+      peeksLeft,
+      takePeek: () => {
+        if (peeksLeft <= 0) return false;
+        update((s) => ({ peeksUsed: s.peeksUsed + 1 }));
+        return true;
+      },
+      recordMessage: () => {
+        const earns = state.renownMessages < LOUNGE.renownMessagesPerDay;
+        update((s) => ({ renownMessages: s.renownMessages + 1 }));
+        return earns;
+      },
+      recordDuel: (record, stake, payout) => {
+        const net = record.won ? payout - stake : -stake;
+        update((s) => ({
+          acDelta: s.acDelta + net,
+          acEarned: s.acEarned + Math.max(0, net),
+          streak: record.won ? s.streak + 1 : 0,
+          seriesWins: s.seriesWins + (record.won ? 1 : 0),
+          duels: [{ ...record, id: `duel-${Date.now()}`, at: Date.now() }, ...s.duels].slice(0, 20),
+        }));
+      },
+      adjustAc: (amount) => update((s) => ({ acDelta: s.acDelta + amount, acEarned: s.acEarned + Math.max(0, amount) })),
+      startCooldown: (opponentId) =>
+        update((s) => ({ cooldowns: { ...s.cooldowns, [opponentId]: Date.now() + REMATCH_COOLDOWN_MS } })),
+      bountyActionUsed: state.bountyActionDay === state.day,
+      recordBounty: (characterSlug, outcome) =>
+        update((s) => ({
+          bountyActionDay: s.day,
+          bountyOutcomes: { ...s.bountyOutcomes, [characterSlug]: outcome },
+          bountiesClaimed: s.bountiesClaimed + (outcome === 'claimed' ? 1 : 0),
+          standYourGround: s.standYourGround + (outcome === 'defended' ? 1 : 0),
+        })),
+      addBloodDebt: (hunterId, bounty) =>
+        update((s) => ({
+          bloodDebts: [
+            { id: `bd-${Date.now()}`, hunterId, bounty, expiresAt: Date.now() + BOUNTY.revengeWindowMs, status: 'open' },
+            ...s.bloodDebts,
+          ],
+        })),
+      updateBloodDebt: (id, patch) =>
+        update((s) => ({
+          bloodDebts: s.bloodDebts.map((debt) => (debt.id === id ? { ...debt, ...patch } : debt)),
+          revengeWins: s.revengeWins + (patch.status === 'won' ? 1 : 0),
+        })),
+      markYellowBelly: (playerId) =>
+        update((s) => ({ yellowBelly: { ...s.yellowBelly, [playerId]: Date.now() + BOUNTY.yellowBellyMs } })),
+      recordPardon: (to, characterSlug) =>
+        update(() => ({ pardon: { from: me.faction, to, characterSlug, at: Date.now() } })),
+      medalProgress: {
+        'cold-cocked': Math.min(state.streak, MEDALS[0].goal),
+        untouchable: Math.min(state.standYourGround, MEDALS[1].goal),
+        'blood-debt': Math.min(state.revengeWins, MEDALS[2].goal),
+        headhunter: Math.min(state.bountiesClaimed, MEDALS[3].goal),
+      },
+    };
+  }, [
+    profile,
+    token,
+    me,
+    characters,
+    characterBySlug,
+    summary,
+    paymentCatalog,
+    payments,
+    slingerUsd,
+    slingerHeld,
+    refreshBank,
+    lifetimeAc,
+    posseOwned,
+    priceOf,
+    pay,
+    state,
+    update,
+    peekLimit,
+    peeksLeft,
+  ]);
+
+  return (
+    <FrontierContext.Provider value={value}>
+      {children}
+      {paying && paymentCatalog ? (
+        <PayDialog
+          key={paying.action.id}
+          action={paying.action}
+          catalog={paymentCatalog}
+          token={token}
+          refresh={refreshBank}
+          onClose={() => setPaying(null)}
+          onSettled={(payment) => {
+            if (payment.action === 'POSSE_PASS') update(() => ({ posseLocal: true }));
+            paying.onSettled?.(payment);
+          }}
+          context={
+            <div className={styles.payContext}>
+              {paying.context}
+              <p className={styles.payBalance}>
+                <span>Your wallet</span>
+                <strong>
+                  {paymentCatalog.mode === 'devnet'
+                    ? slingerHeld !== null
+                      ? `${slingerHeld} ${paymentCatalog.token.symbol}`
+                      : 'Reading balance…'
+                    : 'Sandbox: no tokens move'}
+                </strong>
+                <span>{formatCredits(value.acBalance)} AC</span>
+              </p>
+            </div>
+          }
+        />
+      ) : null}
+    </FrontierContext.Provider>
+  );
+}
+
+export function useFrontier() {
+  const context = useContext(FrontierContext);
+  if (!context) throw new Error('useFrontier must be used inside <FrontierProvider>');
+  return context;
+}

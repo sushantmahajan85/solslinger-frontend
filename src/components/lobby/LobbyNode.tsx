@@ -35,7 +35,7 @@ export function LobbyNode({
           '--delay': NODE_DELAY[node.id],
         } as React.CSSProperties
       }
-      aria-label={`${node.label}, ${node.area}. Coming soon.`}
+      aria-label={`${node.label}, ${node.area}.${node.href ? '' : ' Coming soon.'}`}
       onPointerEnter={() => onActiveChange(true)}
       onPointerLeave={() => onActiveChange(false)}
       onFocus={() => onActiveChange(true)}

@@ -7,6 +7,8 @@ export interface LobbyNodeConfig {
   label: string;
   area: string;
   comingSoon: string;
+  /** Open stations link to their module; the rest still announce they are coming soon. */
+  href?: string;
   /** Hit region over the environmental object. */
   region: { left: number; top: number; width: number; height: number };
   /** Plaque anchor (centre) inside the stage. */
@@ -33,6 +35,7 @@ export const LOBBY_NODES: LobbyNodeConfig[] = [
     label: 'Shoot Your Shot',
     area: 'Social lounge',
     comingSoon: 'Gwen is still setting the bar. The social lounge opens soon.',
+    href: '/lounge',
     region: { left: 39, top: 26, width: 22, height: 38 },
     plaque: { x: 50, y: 18 },
     style: 'hanging',

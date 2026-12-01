@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- scene art is pre-optimised and must keep exact geometry */
 
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Spinner } from '@/components/ui/Spinner';
@@ -33,6 +34,7 @@ export function LobbyScreen() {
   const allowed = useJourneyGuard('lobby');
   const { profile } = useSession();
   const toast = useToast();
+  const router = useRouter();
   const [active, setActive] = useState<LobbyNodeId | null>(null);
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -132,13 +134,15 @@ export function LobbyScreen() {
                 active={active === node.id}
                 onActiveChange={(isActive) => setActive((current) => (isActive ? node.id : current === node.id ? null : current))}
                 onActivate={() =>
-                  toast.show({
-                    tone: 'coming-soon',
-                    eyebrow: 'Coming soon',
-                    title: node.label,
-                    message: node.comingSoon,
-                    duration: 5200,
-                  })
+                  node.href
+                    ? router.push(node.href)
+                    : toast.show({
+                        tone: 'coming-soon',
+                        eyebrow: 'Coming soon',
+                        title: node.label,
+                        message: node.comingSoon,
+                        duration: 5200,
+                      })
                 }
               />
             ))}

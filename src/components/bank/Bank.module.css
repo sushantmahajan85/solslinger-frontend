@@ -1,84 +1,28 @@
 /* =========================================================================
    The Bank
-   Desktop: sticky header + sticky left panel; only the right column scrolls
-   with the page. Below 1024px everything stacks and scrolls normally.
+   Rendered inside the Frontier shell (header + module sidebar). On desktop the
+   Bank's own balance panel sits on the right and stays sticky under the shell
+   header while the main column scrolls. Below 1024px everything stacks and scrolls normally.
    ========================================================================= */
 
 .pending {
   display: grid;
   place-items: center;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--shell-header-h, 64px) - var(--space-8) - var(--space-16));
   color: var(--gold);
 }
 
 .shell {
-  --header-h: 72px;
+  /* The shell header sits above us; inherit its height for sticky offsets. */
+  --header-h: var(--shell-header-h, 64px);
   --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
   --panel-radius: 12px;
   --gold-wash: rgba(197, 161, 90, 0.08);
-
-  min-height: 100dvh;
-  background:
-    radial-gradient(ellipse 60% 40% at 15% -5%, color-mix(in srgb, var(--faction-primary) 14%, transparent), transparent 70%),
-    radial-gradient(ellipse 70% 50% at 85% 115%, color-mix(in srgb, var(--faction-primary) 12%, transparent), transparent 70%),
-    var(--bg-0);
-  background-attachment: fixed;
-}
-
-/* ---- Header (sticky) ---- */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  height: var(--header-h);
-  background: color-mix(in srgb, var(--bg-0) 78%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-}
-
-.header::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: var(--hairline-gold);
-  opacity: 0.6;
-}
-
-.headerInner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
-  padding-inline: var(--gutter);
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 40px;
-  margin-right: auto;
-  padding: 0 var(--space-3);
-  border-radius: 999px;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    color var(--dur-fast),
-    background var(--dur-fast);
-}
-
-.back:hover {
-  color: var(--gold-bright);
-  background: var(--gold-wash);
 }
 
 .network {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   padding: 6px var(--space-3);
@@ -110,13 +54,37 @@
 /* ---- Two-column layout ---- */
 .layout {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 320px;
   align-items: start;
   gap: var(--space-8);
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: var(--space-6) var(--gutter) var(--space-16);
-  animation: screen-enter var(--dur-slow) var(--ease-out);
+}
+
+/* Panel comes first in the markup (so it leads on phones) but sits on the right on desktop. */
+.layout > .sidebar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.layout > .main {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* While the ledger loads (or fails to) there is no panel yet: hold the
+   message in the middle of the visible screen instead of the left column. */
+.layout[data-waiting] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout[data-waiting] > .main {
+  grid-column: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - var(--header-h) - var(--space-8) - var(--space-16));
+}
+
+.layout[data-waiting] > .main > [role] {
+  width: min(100%, 440px);
 }
 
 /* Fixed in place while the right column scrolls. If the panel is taller than
@@ -144,36 +112,25 @@
   min-width: 0;
 }
 
-.intro {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.title {
-  font-size: var(--text-hero);
-  line-height: 1;
-  background: linear-gradient(180deg, var(--text-1) 30%, var(--gold-bright) 130%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.subtitle {
-  max-width: 52ch;
-  color: var(--text-2);
-}
-
 /* ---- Tabs (stick under the header) ---- */
-.tabs {
+.tabsRow {
   position: sticky;
   top: var(--header-h);
   z-index: 20;
   display: flex;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-3);
   margin-inline: calc(var(--space-2) * -1);
   padding: var(--space-3) var(--space-2) 0;
   background: linear-gradient(180deg, var(--bg-0) 75%, transparent);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1245,6 +1202,12 @@
     gap: var(--space-6);
   }
 
+  .layout > .sidebar,
+  .layout > .main {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
   .sidebar {
     position: static;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -1267,22 +1230,8 @@
 }
 
 @media (max-width: 720px) {
-  .shell {
-    --header-h: 60px;
-  }
-
-  .headerInner {
-    gap: var(--space-2);
-    padding-inline: var(--space-4);
-  }
-
-  .back span,
   .network {
     display: none;
-  }
-
-  .layout {
-    padding: var(--space-6) var(--space-4) var(--space-12);
   }
 
   .card,

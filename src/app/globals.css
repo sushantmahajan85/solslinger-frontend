@@ -188,6 +188,23 @@ textarea {
   color: inherit;
 }
 
+select,
+option {
+  color-scheme: dark;
+}
+
+select {
+  background-color: rgba(11, 11, 13, 0.8);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+}
+
+option {
+  background-color: #14120e;
+  color: var(--text-1);
+}
+
 button {
   cursor: pointer;
 }
