@@ -80,7 +80,7 @@ export function PayDialog({
       open
       onClose={onClose}
       locked={busy}
-      eyebrow={devnet ? 'Devnet payment' : 'Sandbox payment'}
+      eyebrow={devnet ? 'Devnet payment' : 'Simulated purchase'}
       title={action.label}
       footer={
         stage === 'settled' ? (
@@ -129,7 +129,9 @@ export function PayDialog({
 
         <SplitList split={catalog.split} legs={receipt?.legs ?? action.legs} symbol={catalog.token.symbol} />
         <p className={styles.fine}>
-          The full amount goes to the founder vault
+          {devnet
+            ? 'The full amount goes to the founder vault'
+            : 'Simulated: no tokens leave your wallet. In the live game the full amount goes to the studio treasury'}
           {catalog.vaultAddress ? ` (${shortAddress(catalog.vaultAddress)})` : ''}. The split is recorded, not executed
           on-chain.
         </p>

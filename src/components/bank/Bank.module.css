@@ -192,6 +192,14 @@
   font-size: 22px;
 }
 
+.fundsNotes {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 2px;
+  justify-items: end;
+  text-align: right;
+}
+
 /* ---- Split ---- */
 .splitViz {
   display: grid;

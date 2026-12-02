@@ -39,7 +39,7 @@ export function CounterTab({ data, token, refresh }: { data: BankData; token: st
 
   return (
     <>
-      {catalog.mode === 'devnet' ? (
+      {catalog.token.mint ? (
         <WalletFunds catalog={catalog} token={token} version={data.payments.length} />
       ) : (
         <p className={styles.banner}>

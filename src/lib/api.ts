@@ -78,6 +78,9 @@ export const api = {
   ledger: (token: string) => request<{ entries: LedgerEntry[] }>('/wallet/ledger', { token }),
   claimDailyDrop: (token: string) => post<WalletSummary & { claimed: number }>('/wallet/daily-claim', {}, token),
   paymentCatalog: (token: string) => request<PaymentCatalog>('/payments/catalog', { token }),
+  /** The wallet's real $SLINGER holdings, read by the API from Solana (null while no token is configured). */
+  tokenBalance: (token: string) =>
+    request<{ balance: { amount: string; amountBase: string } | null }>('/payments/balance', { token }),
   createPayment: (token: string, action: PaidActionId) => post<{ payment: Payment }>('/payments', { action }, token),
   confirmPayment: (token: string, id: string, signature: string, { failMidway = false } = {}) =>
     request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}/confirm`, {

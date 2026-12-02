@@ -6,7 +6,12 @@ export const ENABLE_DEV_WALLET = process.env.NEXT_PUBLIC_ENABLE_DEV_WALLET === '
 
 export const MINIMUM_AGE = 18;
 
-// Devnet only: paid actions in this milestone use a test token.
-export const SOLANA_RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+// Solana mainnet by default. The public endpoint is rate-limited; set NEXT_PUBLIC_SOLANA_RPC_URL to a
+// dedicated mainnet RPC for real traffic. Purchases are simulated, so the browser sends no transactions.
+export const SOLANA_RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
 
-export const explorerTxUrl = (signature: string) => `https://explorer.solana.com/tx/${signature}?cluster=devnet`;
+// Pointing the RPC at devnet (for the devnet demo mode) also points Explorer links at devnet.
+const ON_DEVNET = /devnet/i.test(SOLANA_RPC_URL);
+
+export const explorerTxUrl = (signature: string) =>
+  `https://explorer.solana.com/tx/${signature}${ON_DEVNET ? '?cluster=devnet' : ''}`;
