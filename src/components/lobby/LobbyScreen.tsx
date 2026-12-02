@@ -162,7 +162,7 @@ export function LobbyScreen() {
       <div className={styles.footerBar}>
         <MusicToggle status={music.status} onToggle={() => void music.toggle()} />
         <p className={styles.hint}>
-          Welcome in, {firstName}. Choose a lit station — the backrooms still take Slinger Coin.
+          Welcome in, {firstName}. The Bank is open. Other stations are still being wired.
         </p>
       </div>
     </div>

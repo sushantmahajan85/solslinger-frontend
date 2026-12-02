@@ -4,15 +4,82 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/components/brand/BrandMark';
-import { CloseIcon, MenuIcon } from '@/components/ui/Icons';
+import { CloseIcon, LockIcon, MenuIcon } from '@/components/ui/Icons';
+import { useToast } from '@/components/ui/Toast';
 import { WalletChip } from '@/components/wallet/WalletChip';
 import { formatCredits } from '@/lib/format';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { RANK_LABEL } from '@/lib/frontier/config';
 import { SceneBackdrop, useSceneInteraction } from './SceneFx';
-import { NAV_GROUPS, NAV_ITEMS, isActive } from './nav';
+import { NAV_GROUPS, NAV_ITEMS, comingSoonNotice, isActive, navItemForPath, type NavItem } from './nav';
 import { Avatar, VerifiedBadge } from './ui';
 import styles from './AppShell.module.css';
+
+function SoonBadge() {
+  return (
+    <span className={styles.soonBadge}>
+      <LockIcon size={12} />
+      Soon
+    </span>
+  );
+}
+
+function ModuleNavControl({
+  item,
+  pathname,
+  className,
+  iconClass,
+  labelClass,
+  label,
+  onNavigate,
+}: {
+  item: NavItem;
+  pathname: string;
+  className: string;
+  iconClass?: string;
+  labelClass?: string;
+  label: string;
+  onNavigate?: () => void;
+}) {
+  const toast = useToast();
+
+  if (item.locked) {
+    return (
+      <button
+        type="button"
+        className={`${className} ${styles.lockedLink}`}
+        aria-disabled="true"
+        title={`${item.title} — Coming soon`}
+        onClick={() => {
+          toast.show(comingSoonNotice(item));
+          onNavigate?.();
+        }}
+      >
+        <span className={iconClass}>
+          {item.icon}
+          <span className={styles.lockMark} aria-hidden="true">
+            <LockIcon size={10} />
+          </span>
+        </span>
+        <span className={labelClass}>{label}</span>
+        <SoonBadge />
+      </button>
+    );
+  }
+
+  return (
+    <Link
+      href={item.href}
+      className={className}
+      aria-current={isActive(pathname, item.href) ? 'page' : undefined}
+      title={item.title}
+      onClick={onNavigate}
+    >
+      <span className={iconClass}>{item.icon}</span>
+      <span className={labelClass}>{label}</span>
+    </Link>
+  );
+}
 
 /** Hamburger + slide-in drawer listing every module. Also mounted in the Bank header and the lobby HUD. */
 export function FrontierMenu({ className }: { className?: string }) {
@@ -61,15 +128,14 @@ export function FrontierMenu({ className }: { className?: string }) {
               <ul className={styles.drawerList}>
                 {NAV_ITEMS.map((item) => (
                   <li key={item.href}>
-                    <Link
-                      href={item.href}
+                    <ModuleNavControl
+                      item={item}
+                      pathname={pathname}
                       className={styles.drawerLink}
-                      aria-current={isActive(pathname, item.href) ? 'page' : undefined}
-                      onClick={() => setOpen(false)}
-                    >
-                      <span className={styles.drawerIcon}>{item.icon}</span>
-                      <span>{item.title}</span>
-                    </Link>
+                      iconClass={styles.drawerIcon}
+                      label={item.title}
+                      onNavigate={() => setOpen(false)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -87,6 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { me, acBalance, summary } = useFrontier();
   const shellRef = useRef<HTMLDivElement>(null);
   const scene = pathname.split('/')[1] ?? '';
+  const loungeFill = pathname.startsWith('/lounge') && !navItemForPath(pathname)?.locked;
   useSceneInteraction(shellRef);
 
   return (
@@ -116,15 +183,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <ul>
                   {items.map((item) => (
                     <li key={item.href}>
-                      <Link
-                        href={item.href}
+                      <ModuleNavControl
+                        item={item}
+                        pathname={pathname}
                         className={styles.sideLink}
-                        aria-current={isActive(pathname, item.href) ? 'page' : undefined}
-                        title={item.title}
-                      >
-                        <span className={styles.sideIcon}>{item.icon}</span>
-                        <span className={styles.sideLabel}>{item.title}</span>
-                      </Link>
+                        iconClass={styles.sideIcon}
+                        labelClass={styles.sideLabel}
+                        label={item.label}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -132,7 +198,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
 
-          <Link href="/profile" className={styles.sideCard} aria-label={`${me.username}, ${RANK_LABEL[me.rank]}. Open your profile`}>
+          <div className={styles.sideCard} aria-label={`${me.username}, ${RANK_LABEL[me.rank]}`}>
             <Avatar slug={me.characterSlug} faction={me.faction} name={me.username} size={36} />
             <span className={styles.sideCardText}>
               <span className={styles.sideCardName}>
@@ -143,25 +209,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {RANK_LABEL[me.rank]} · {formatCredits(acBalance)} AC
               </span>
             </span>
-          </Link>
+          </div>
         </aside>
 
-        <main className={`${styles.main} ${pathname.startsWith('/lounge') ? styles.mainFill : ''}`} key={pathname}>
+        <main className={`${styles.main} ${loungeFill ? styles.mainFill : ''}`} key={pathname}>
           {children}
         </main>
       </div>
 
       <nav className={styles.bottomNav} aria-label="Quick navigation">
         {NAV_ITEMS.filter((item) => item.primary).map((item) => (
-          <Link
+          <ModuleNavControl
             key={item.href}
-            href={item.href}
+            item={item}
+            pathname={pathname}
             className={styles.bottomLink}
-            aria-current={isActive(pathname, item.href) ? 'page' : undefined}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </Link>
+            iconClass={styles.bottomIcon}
+            label={item.locked ? 'Soon' : item.label}
+          />
         ))}
         <FrontierMenu className={styles.bottomMore} />
       </nav>

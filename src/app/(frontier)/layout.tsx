@@ -1,6 +1,9 @@
 import { FrontierLayout } from '@/components/frontier/FrontierLayout';
 
-/** Modules 1, 2, 3 and 5 share one shell and one prototype state, kept alive between pages. */
+/** Locked modules swap in Coming soon; do not require an instant shell. */
+export const instant = false;
+
+/** Frontier modules share one shell. Locked modules (1, 2, 3, 5) render Coming soon. */
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <FrontierLayout>{children}</FrontierLayout>;
 }

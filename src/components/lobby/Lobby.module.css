@@ -550,6 +550,14 @@
   animation-delay: var(--delay, 0s);
 }
 
+.plaqueLock {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--gold-bright);
+  filter: drop-shadow(0 0 6px rgba(229, 199, 127, 0.45));
+}
+
 /* Sonar ping radiating from each station marker. */
 .pip::after {
   content: '';
@@ -1054,49 +1062,5 @@
     right: var(--space-4);
     bottom: var(--space-4);
     gap: var(--space-3);
-  }
-}
-
-/* Direct way into the profile, sat beside the Bank chip and styled to match it. */
-.profileLink {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: 48px;
-  padding: 0 var(--space-4);
-  background: rgba(14, 14, 16, 0.8);
-  border: 1px solid var(--brass);
-  border-radius: var(--radius-sm);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--gold-bright);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: border-color 0.2s ease;
-}
-
-.profileLink:hover {
-  border-color: var(--gold-bright);
-}
-
-.profileLink:focus-visible {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 2px;
-}
-
-.profileLinkLabel {
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-@media (max-width: 760px) {
-  .profileLink {
-    padding: 0 var(--space-3);
-  }
-
-  .profileLink .creditsText {
-    display: none;
   }
 }

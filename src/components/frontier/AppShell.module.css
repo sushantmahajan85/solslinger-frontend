@@ -107,12 +107,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
   height: calc(100dvh - var(--shell-header-h));
   padding: var(--space-6) var(--space-3) var(--space-4);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  overflow: hidden;
   background: linear-gradient(180deg, rgba(20, 17, 12, 0.82), rgba(11, 10, 8, 0.9));
   border-right: 1px solid rgba(201, 164, 92, 0.18);
   backdrop-filter: blur(10px);
@@ -147,14 +145,19 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-2);
+  font: inherit;
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
   transition:
     color var(--dur-fast),
     background var(--dur-fast),
@@ -166,7 +169,7 @@
   position: absolute;
   top: 8px;
   bottom: 8px;
-  left: -13px;
+  left: 0;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--gold-bright);
@@ -180,6 +183,75 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
+.lockedLink {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.sideLink.lockedLink:hover,
+.drawerLink.lockedLink:hover {
+  color: var(--text-2);
+  background: transparent;
+}
+
+.soonBadge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  min-height: 20px;
+  padding: 2px 8px 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--brass) 70%, transparent);
+  border-radius: 999px;
+  background: rgba(229, 199, 127, 0.14);
+  color: var(--gold-bright);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.soonBadge svg {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+}
+
+.lockMark {
+  display: none;
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 50%;
+  background: #1a1610;
+  border: 1px solid var(--brass);
+  color: var(--gold-bright);
+  box-shadow: 0 0 8px rgba(229, 199, 127, 0.35);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.lockMark svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.2;
+}
+
+.sideLink.lockedLink .lockMark,
+.drawerLink.lockedLink .lockMark {
+  display: grid;
+}
+
 .sideLink[aria-current='page'] {
   border-color: color-mix(in srgb, var(--brass) 60%, transparent);
   background: linear-gradient(90deg, rgba(229, 199, 127, 0.14), rgba(229, 199, 127, 0.03));
@@ -191,6 +263,7 @@
 }
 
 .sideIcon {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -207,6 +280,8 @@
 }
 
 .sideLabel {
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -223,11 +298,6 @@
   background: rgba(0, 0, 0, 0.3);
   color: var(--text-1);
   text-decoration: none;
-  transition: border-color var(--dur-fast);
-}
-
-.sideCard:hover {
-  border-color: var(--brass);
 }
 
 .sideCardText {
@@ -377,6 +447,7 @@
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-2);
   font-weight: 600;
   text-decoration: none;
@@ -387,6 +458,11 @@
   color: var(--text-1);
 }
 
+.drawerLink.lockedLink:hover {
+  background: transparent;
+  color: var(--text-2);
+}
+
 .drawerLink[aria-current='page'] {
   border-color: color-mix(in srgb, var(--brass) 70%, transparent);
   background: rgba(197, 161, 90, 0.1);
@@ -394,6 +470,7 @@
 }
 
 .drawerIcon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -425,13 +502,18 @@
 
   .sideHeading,
   .sideLabel,
-  .sideCardText {
+  .sideCardText,
+  .sideLink .soonBadge {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+  }
+
+  .sideLink .lockMark {
+    display: grid;
   }
 
   .sideGroup + .sideGroup {
@@ -450,7 +532,7 @@
   }
 
   .sideLink::before {
-    left: -9px;
+    left: 0;
   }
 }
 
@@ -515,6 +597,7 @@
 
   .bottomLink,
   .bottomMore {
+    position: relative;
     display: grid;
     justify-items: center;
     gap: 2px;
@@ -523,10 +606,26 @@
     border: 0;
     background: transparent;
     color: var(--text-3);
+    font: inherit;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-decoration: none;
+    cursor: pointer;
+  }
+
+  .bottomLink .soonBadge {
+    display: none;
+  }
+
+  .bottomIcon {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .bottomLink .lockMark {
+    display: grid;
   }
 
   .bottomMore .menuText {
@@ -580,6 +679,19 @@
 .shell[data-immersive] .sideLink:hover {
   transform: translateX(4px);
   background: linear-gradient(90deg, rgba(229, 199, 127, 0.1), transparent);
+}
+
+.shell[data-immersive] .sideLink.lockedLink:hover {
+  transform: none;
+  background: none;
+}
+
+.shell[data-immersive] .sideLink.lockedLink:hover .sideIcon {
+  transform: none;
+}
+
+.shell[data-immersive] .sideLink.lockedLink:active {
+  transform: none;
 }
 
 .shell[data-immersive] .sideLink:active {

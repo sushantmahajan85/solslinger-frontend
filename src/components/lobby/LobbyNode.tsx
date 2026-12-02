@@ -1,3 +1,4 @@
+import { LockIcon } from '@/components/ui/Icons';
 import type { LobbyNodeConfig, LobbyNodeId } from './lobbyNodes';
 import styles from './Lobby.module.css';
 
@@ -35,7 +36,7 @@ export function LobbyNode({
           '--delay': NODE_DELAY[node.id],
         } as React.CSSProperties
       }
-      aria-label={`${node.label}, ${node.area}.${node.href ? '' : ' Coming soon.'}`}
+      aria-label={`${node.label}, ${node.area}.${node.href ? '' : ' Locked. Coming soon.'}`}
       onPointerEnter={() => onActiveChange(true)}
       onPointerLeave={() => onActiveChange(false)}
       onFocus={() => onActiveChange(true)}
@@ -45,10 +46,10 @@ export function LobbyNode({
       <span className={styles.regionGlow} aria-hidden="true" />
       <span className={`${styles.plaque} ${node.style === 'hanging' ? styles.hanging : styles.stem}`} aria-hidden="true">
         <span className={styles.plaqueGlow} />
-        <span className={styles.pip} />
+        {node.href ? <span className={styles.pip} /> : <span className={styles.plaqueLock}><LockIcon size={12} /></span>}
         <span className={styles.plaqueText}>
           <span className={styles.plaqueLabel}>{node.label}</span>
-          <span className={styles.plaqueArea}>{node.area}</span>
+          <span className={styles.plaqueArea}>{node.href ? node.area : 'Coming soon'}</span>
         </span>
       </span>
     </button>
