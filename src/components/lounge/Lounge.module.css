@@ -1449,3 +1449,328 @@
     transform: none;
   }
 }
+
+/* =========================================================================
+   Immersive layer
+   ========================================================================= */
+.chatPanel {
+  box-shadow:
+    inset 0 -90px 90px -60px rgba(255, 160, 70, 0.12),
+    0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.feed {
+  mask-image: linear-gradient(180deg, transparent 0, #000 22px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px);
+}
+
+.message {
+  border-radius: 12px;
+  animation: say 420ms var(--ease-out);
+  transition: background var(--dur-base);
+}
+
+.message[data-mine='true'] {
+  background: linear-gradient(90deg, rgba(229, 180, 90, 0.16), rgba(229, 180, 90, 0.03));
+}
+
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.97);
+  }
+}
+
+.avatarButton {
+  position: relative;
+  transition: transform 320ms var(--ease-out);
+}
+
+/* Something is hidden behind every face: a slow gold ring invites the tap. */
+.avatarButton::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, var(--gold-bright) 88%, transparent);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  opacity: 0;
+  animation: orbit 2.4s linear infinite;
+  transition: opacity 260ms;
+  pointer-events: none;
+}
+
+.avatarButton:hover::after,
+.avatarButton:focus-visible::after {
+  opacity: 1;
+}
+
+.avatarButton:hover {
+  transform: perspective(300px) rotateY(18deg) scale(1.12);
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pinned {
+  border-radius: 12px;
+  transform-origin: 50% 0;
+  animation:
+    gilt 4s linear infinite,
+    unfurl 700ms var(--ease-out);
+}
+
+.goldenCard {
+  border-radius: 10px;
+}
+
+@keyframes unfurl {
+  from {
+    opacity: 0;
+    transform: perspective(700px) rotateX(-80deg);
+  }
+}
+
+.composerInput {
+  border-radius: 999px !important;
+  padding-inline: 18px !important;
+}
+
+.onlineList li {
+  padding: 5px var(--space-2);
+  border-radius: 10px;
+  transition: translate 240ms var(--ease-out);
+}
+
+.onlineList li:hover {
+  translate: 4px 0;
+  background: linear-gradient(90deg, rgba(229, 180, 90, 0.12), transparent);
+}
+
+/* ---- Directory: character cards ---- */
+.playerCard {
+  position: relative;
+  height: 100%;
+  min-height: 330px;
+  align-content: end;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--faction-glow) 45%, transparent);
+  border-radius: 16px;
+  background: #0c0906;
+  animation: none;
+}
+
+.playerCard:hover {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+
+.playerCard > *:not(.cardArt, [data-glare]) {
+  z-index: 2;
+}
+
+.cardArt {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--faction-glow) 35%, #0c0906), #0c0906);
+}
+
+.cardArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  filter: saturate(0.7) brightness(0.72);
+  transition:
+    transform 700ms var(--ease-out),
+    filter 500ms;
+}
+
+.playerCard:hover .cardArt img {
+  transform: scale(1.08);
+  filter: none;
+}
+
+.cardArt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 12%, rgba(10, 7, 4, 0.8) 52%, #0a0704 82%);
+}
+
+/* ---- Flash peek: the card turns over ---- */
+.peek[open] {
+  perspective: 1400px;
+  animation: none;
+}
+
+.peekCard {
+  border-radius: 18px;
+  animation: reveal-card 760ms cubic-bezier(0.2, 0.9, 0.25, 1.12);
+}
+
+.peekHalo {
+  position: absolute;
+  inset: -30%;
+  z-index: -1;
+  background: radial-gradient(circle, color-mix(in srgb, var(--faction-glow) 45%, transparent), transparent 62%);
+  pointer-events: none;
+  animation: halo 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes reveal-card {
+  from {
+    opacity: 0;
+    transform: rotateY(-180deg) scale(0.6);
+  }
+}
+
+@keyframes halo {
+  from {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+}
+
+/* ---- Canvas: locked pictures lie face down ---- */
+.canvasGrid {
+  gap: var(--space-3);
+}
+
+.canvasGrid li button {
+  aspect-ratio: 3 / 4;
+  border: 1px solid rgba(201, 164, 92, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+  transition:
+    transform 420ms var(--ease-out),
+    border-color var(--dur-base);
+}
+
+.canvasGrid li button:not(:disabled):hover {
+  transform: perspective(700px) rotateY(-9deg) rotateX(5deg) translateY(-6px);
+}
+
+.canvasGrid li[data-locked='true'] button:hover {
+  transform: perspective(700px) rotateY(16deg);
+}
+
+.canvasGrid li[data-locked='true'] .tileLock {
+  background:
+    radial-gradient(circle at center, rgba(20, 13, 6, 0.9) 0 34px, transparent 35px),
+    repeating-linear-gradient(45deg, rgba(229, 199, 127, 0.16) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, rgba(229, 199, 127, 0.16) 0 2px, transparent 2px 12px),
+    rgba(52, 20, 12, 0.72);
+  box-shadow: inset 0 0 0 5px rgba(18, 11, 6, 0.8), inset 0 0 0 6px rgba(229, 199, 127, 0.4);
+}
+
+.canvasGrid li[data-locked='true'] .tileLock svg {
+  animation: lock-hint 4s ease-in-out infinite;
+}
+
+@keyframes lock-hint {
+  0%,
+  86%,
+  100% {
+    transform: none;
+  }
+  90% {
+    transform: rotate(-12deg);
+  }
+  95% {
+    transform: rotate(12deg);
+  }
+}
+
+/* ---- Private tables by candlelight ---- */
+.room {
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255, 160, 70, 0.22), transparent 70%),
+    rgba(15, 11, 7, 0.9);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+  animation: deal-room 640ms var(--ease-out);
+}
+
+@keyframes deal-room {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(-18deg) translateY(34px);
+  }
+}
+
+.roomFeed li {
+  border-radius: 16px 16px 16px 4px;
+  animation: say 360ms var(--ease-out);
+}
+
+.roomFeed li[data-from='me'] {
+  border-radius: 16px 16px 4px 16px;
+  background: linear-gradient(180deg, rgba(229, 180, 90, 0.34), rgba(190, 140, 60, 0.22));
+}
+
+.drinkBell,
+.barTrigger {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.drinkBell:hover svg {
+  animation: cheers 700ms ease-in-out;
+}
+
+@keyframes cheers {
+  25% {
+    transform: rotate(-20deg);
+  }
+  60% {
+    transform: rotate(16deg);
+  }
+}
+
+.filters {
+  border-radius: 14px;
+}
+
+.linkButton {
+  border-radius: var(--radius-sm);
+}
+
+.sheetHero {
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--faction-glow) 35%, transparent);
+  border-radius: 14px;
+  background: radial-gradient(ellipse 90% 100% at 0% 50%, color-mix(in srgb, var(--faction-glow) 22%, transparent), transparent 75%);
+}
+
+@media (max-width: 1023px) {
+  .loungeSide {
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .directoryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatarButton:hover,
+  .canvasGrid li button:hover {
+    transform: none !important;
+  }
+}
+
+/* Phones: two filters per row, so the first player card is in view sooner. */
+@media (max-width: 760px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+}

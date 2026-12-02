@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Cinzel, Inter } from 'next/font/google';
 import { AppProviders } from '@/components/wallet/WalletProviders';
 import './globals.css';
+import './immersive.css';
 
 const cinzel = Cinzel({
   subsets: ['latin'],

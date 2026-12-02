@@ -50,7 +50,9 @@ function useIsWide() {
 function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onSelect: (id: TerritoryId) => void }) {
   const { me } = useFrontier();
   return (
-    <div className={styles.mapFrame}>
+    <div className={styles.mapFrame} data-tilt="5">
+      <span data-glare aria-hidden="true" />
+      <div className={styles.mapTable}>
       <svg viewBox="0 0 1000 640" className={styles.map} role="group" aria-label="The Bleeding Banks Territories: seven sectors">
         <defs>
           <pattern id="contested" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -104,6 +106,9 @@ function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onS
                 }
               }}
             >
+              {[9, 6, 3].map((depth) => (
+                <path key={depth} d={SHAPES[territory.id].d} className={styles.regionSide} transform={`translate(0 ${depth})`} />
+              ))}
               <path d={SHAPES[territory.id].d} className={styles.regionFill} style={{ fillOpacity: 0.18 + strength * 0.45 }} />
               {contested ? <path d={SHAPES[territory.id].d} fill="url(#contested)" className={styles.regionHatch} /> : null}
               <path d={SHAPES[territory.id].d} className={styles.regionEdge} />
@@ -123,6 +128,7 @@ function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onS
           const mine = owner === me.faction;
           return (
             <g key={`label-${territory.id}`} className={styles.label} data-selected={selected === territory.id} aria-hidden="true">
+              {territory.home ? <circle cx={x} cy={y - 26} r="16" className={styles.beacon} data-faction={territory.home} /> : null}
               {territory.home ? (
                 <path d={`M${x},${y - 44} l6,12 13,2 -9.5,9 2.5,13 -12,-6.5 -12,6.5 2.5,-13 -9.5,-9 13,-2 z`} className={styles.hq} data-faction={territory.home} />
               ) : null}
@@ -146,6 +152,9 @@ function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onS
         </g>
         <rect width="1000" height="640" fill="url(#vignette)" pointerEvents="none" />
       </svg>
+
+      <div className={styles.fog} aria-hidden="true" />
+      </div>
 
       <ul className={styles.legend} aria-label="Map legend">
         {FACTION_ORDER.map((t) => (
@@ -258,29 +267,29 @@ function LedgerSweep({ now }: { now: number | null }) {
         </span>
       </div>
 
-      <div className={styles.sweepRules}>
-        <article className={f.panel}>
+      <div className={styles.sweepRules} data-rise>
+        <article data-lit data-tilt="8" className={f.panel}>
           <UsersIcon size={20} />
           <h3 className={f.panelSubtitle}>Sector Control</h3>
           <p className={f.muted}>
             Average points per active grinder in the sector. A sector needs at least <strong>{SWEEP.minActivePlayers} active players</strong> to count.
           </p>
         </article>
-        <article className={f.panel}>
+        <article data-lit data-tilt="8" className={f.panel}>
           <FlagIcon size={20} />
           <h3 className={f.panelSubtitle}>Hegemony Tax</h3>
           <p className={f.muted}>
             <strong>−{SWEEP.hegemonyTax * 100}%</strong> for each extra territory a faction holds. Empires get heavy.
           </p>
         </article>
-        <article className={f.panel}>
+        <article data-lit data-tilt="8" className={f.panel}>
           <TrophyIcon size={20} />
           <h3 className={f.panelSubtitle}>Underdog Rally</h3>
           <p className={f.muted}>
             <strong>+{SWEEP.underdogRally * 100}%</strong> when a faction is down to a single sector.
           </p>
         </article>
-        <article className={`${f.panel} ${styles.traitorCard}`}>
+        <article data-lit data-tilt="8" className={`${f.panel} ${styles.traitorCard}`}>
           <span className={styles.stolenMark} aria-hidden="true">
             Stolen Intel
           </span>
@@ -292,8 +301,8 @@ function LedgerSweep({ now }: { now: number | null }) {
         </article>
       </div>
 
-      <div className={f.grid2}>
-        <section className={f.panel} aria-labelledby="projection-title">
+      <div className={f.grid2} data-rise>
+        <section data-lit className={f.panel} aria-labelledby="projection-title">
           <h3 id="projection-title" className={f.panelSubtitle}>
             Tonight&apos;s projection
           </h3>
@@ -325,7 +334,7 @@ function LedgerSweep({ now }: { now: number | null }) {
           </p>
         </section>
 
-        <section className={f.panel} aria-labelledby="traitor-title">
+        <section data-lit className={f.panel} aria-labelledby="traitor-title">
           <h3 id="traitor-title" className={f.panelSubtitle}>
             Traitor Penalty in motion
           </h3>
@@ -388,7 +397,7 @@ export function TerritoriesScreen() {
       <div className={styles.mapLayout}>
         <ConquestMap selected={selected} onSelect={select} />
         {wide ? (
-          <aside className={`${f.panel} ${styles.sidePanel}`} aria-live="polite" aria-labelledby="territory-title">
+          <aside data-lit className={`${f.panel} ${styles.sidePanel}`} aria-live="polite" aria-labelledby="territory-title">
             <p className={f.eyebrow}>{selected ? 'Territory details' : 'Select a sector on the map'}</p>
             <h2 id="territory-title" className={f.panelTitle}>
               {configOf(shown).name}

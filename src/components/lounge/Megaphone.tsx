@@ -48,7 +48,7 @@ export function Megaphone() {
   };
 
   return (
-    <section className={`${f.panel} ${f.panelGold} ${styles.megaPanel}`} aria-labelledby="megaphone-title">
+    <section data-lit className={`${f.panel} ${f.panelGold} ${styles.megaPanel}`} aria-labelledby="megaphone-title">
       <div className={f.panelHead}>
         <h2 id="megaphone-title" className={f.panelSubtitle}>
           Megaphone Pin

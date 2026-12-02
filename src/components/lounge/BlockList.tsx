@@ -21,7 +21,7 @@ export function BlockList({ actions }: { actions: LoungeActions }) {
 
   return (
     <div className={styles.blockLayout}>
-      <section className={f.panel} aria-labelledby="blocked-title">
+      <section data-lit className={f.panel} aria-labelledby="blocked-title">
         <div className={f.panelHead}>
           <h2 id="blocked-title" className={f.panelSubtitle}>
             Blocked players
@@ -48,7 +48,7 @@ export function BlockList({ actions }: { actions: LoungeActions }) {
         )}
       </section>
 
-      <section className={f.panel} aria-labelledby="block-new-title">
+      <section data-lit className={f.panel} aria-labelledby="block-new-title">
         <h2 id="block-new-title" className={f.panelSubtitle}>
           Block a player
         </h2>

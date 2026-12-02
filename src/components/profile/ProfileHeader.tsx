@@ -44,7 +44,8 @@ export function ProfileHeader({ onOpenPosse }: { onOpenPosse: () => void }) {
         {character ? <img src={character.portrait.src} alt="" width={character.portrait.width} height={character.portrait.height} /> : null}
       </div>
 
-      <div className={styles.portrait}>
+      <div className={styles.portrait} data-tilt="14">
+        <span data-glare aria-hidden="true" />
         {character ? (
           <img src={character.portrait.src} alt={character.portrait.alt} width={character.portrait.width} height={character.portrait.height} />
         ) : (

@@ -379,12 +379,12 @@ export function MedalEmblem({ id, unlocked, size = 64 }: { id: MedalId; unlocked
 export function MedalGrid() {
   const { medalProgress } = useFrontier();
   return (
-    <ul className={styles.medals}>
+    <ul className={styles.medals} data-rise>
       {MEDALS.map((medal) => {
         const progress = medalProgress[medal.id];
         const unlocked = progress >= medal.goal;
         return (
-          <li key={medal.id} className={styles.medal} data-unlocked={unlocked}>
+          <li key={medal.id} data-tilt="7" className={styles.medal} data-unlocked={unlocked}>
             <MedalEmblem id={medal.id} unlocked={unlocked} />
             <div className={styles.medalText}>
               <h3 className={styles.medalName}>{medal.name}</h3>

@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
+
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, ConfirmDialog, FactionBadge } from '@/components/frontier/ui';
 import { Button } from '@/components/ui/Button';
@@ -127,6 +129,10 @@ function createDuelEngine(on: EngineEvents) {
   };
 }
 
+function Duelist({ src, fallback }: { src: string | undefined; fallback: React.ReactNode }) {
+  return <span className={styles.duelPortrait}>{src ? <img src={src} alt="" /> : fallback}</span>;
+}
+
 /**
  * Best 2-of-3 quick-draw, simulated in the browser for this prototype.
  * Production: the server picks the draw moment, timestamps both clicks and decides every round.
@@ -144,7 +150,7 @@ export function QuickDraw({
   highRoller?: boolean;
   onFinish: (result: SeriesResult) => void;
 }) {
-  const { me } = useFrontier();
+  const { me, characterBySlug } = useFrontier();
   const ref = useRef<HTMLDialogElement>(null);
   const [phase, setPhase] = useState<Phase>('waiting');
   const [count, setCount] = useState(DUEL_TIMING.countdownSteps);
@@ -217,6 +223,7 @@ export function QuickDraw({
       ref={ref}
       className={styles.duelScreen}
       data-phase={phase}
+      data-hit={phase === 'round' && last ? last.winner : undefined}
       data-high={highRoller}
       aria-label={`Quick-draw duel against ${opponent.username}`}
       onCancel={(event) => {
@@ -225,7 +232,11 @@ export function QuickDraw({
       }}
     >
       <div className={styles.duelStage}>
+        <div className={styles.duelSky} aria-hidden="true" />
         <div className={styles.duelSun} aria-hidden="true" />
+        <div className={styles.duelTown} aria-hidden="true" />
+        <div className={styles.duelDust} aria-hidden="true" />
+        {phase === 'round' && last && !last.falseStart ? <div className={styles.muzzle} data-side={last.winner} aria-hidden="true" key={rounds.length} /> : null}
         <header className={styles.duelTop}>
           <span className={styles.duelTier}>
             {tierName} · {formatCredits(stake)} AC each
@@ -238,7 +249,7 @@ export function QuickDraw({
 
         <div className={styles.duelists}>
           <div className={styles.duelist} data-faction={me.faction} data-side="me">
-            <Avatar slug={me.characterSlug} faction={me.faction} name={me.username} size={112} large />
+            <Duelist src={me.character?.portrait.src} fallback={<Avatar slug={me.characterSlug} faction={me.faction} name={me.username} size={112} large />} />
             <strong>{me.username}</strong>
             <FactionBadge faction={me.faction} />
             <span className={styles.pips} aria-label={`${mine} rounds won`}>
@@ -264,7 +275,7 @@ export function QuickDraw({
           </div>
 
           <div className={styles.duelist} data-faction={opponent.faction} data-side="them">
-            <Avatar slug={opponent.characterSlug} faction={opponent.faction} name={opponent.username} size={112} large />
+            <Duelist src={characterBySlug(opponent.characterSlug)?.portrait.src} fallback={<Avatar slug={opponent.characterSlug} faction={opponent.faction} name={opponent.username} size={112} large />} />
             <strong>{opponent.username}</strong>
             <FactionBadge faction={opponent.faction} />
             <span className={styles.pips} aria-label={`${theirs} rounds won`}>

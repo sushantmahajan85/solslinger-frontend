@@ -9,6 +9,7 @@ import { WalletChip } from '@/components/wallet/WalletChip';
 import { formatCredits } from '@/lib/format';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { RANK_LABEL } from '@/lib/frontier/config';
+import { SceneBackdrop, useSceneInteraction } from './SceneFx';
 import { NAV_GROUPS, NAV_ITEMS, isActive } from './nav';
 import { Avatar, VerifiedBadge } from './ui';
 import styles from './AppShell.module.css';
@@ -84,10 +85,13 @@ export function FrontierMenu({ className }: { className?: string }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { me, acBalance, summary } = useFrontier();
+  const shellRef = useRef<HTMLDivElement>(null);
+  const scene = pathname.split('/')[1] ?? '';
+  useSceneInteraction(shellRef);
 
   return (
-    <div className={styles.shell} data-faction={me.faction}>
-      <div className={styles.atmosphere} aria-hidden="true" />
+    <div ref={shellRef} className={styles.shell} data-faction={me.faction} data-immersive>
+      <SceneBackdrop scene={scene} />
       <header className={styles.header}>
         <div className={styles.headerRow}>
           <BrandMark href="/lobby" compact />

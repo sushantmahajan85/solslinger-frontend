@@ -1,0 +1,106 @@
+/* ==========================================================================
+   Shared 3D and reveal behaviour. Only active inside [data-immersive]
+   (every Frontier module except the Bank).
+   ========================================================================== */
+
+[data-immersive] [data-tilt] {
+  position: relative;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition:
+    transform 500ms var(--ease-out),
+    translate 300ms var(--ease-out),
+    border-color var(--dur-base),
+    box-shadow 300ms;
+}
+
+[data-immersive] [data-tilt][data-tilting] {
+  transition:
+    transform 90ms linear,
+    translate 300ms var(--ease-out),
+    border-color var(--dur-base),
+    box-shadow 300ms;
+  translate: 0 -5px;
+  box-shadow:
+    0 34px 60px rgba(0, 0, 0, 0.6),
+    0 0 36px color-mix(in srgb, var(--faction-glow) 22%, transparent);
+}
+
+[data-immersive] button[data-tilt]:active {
+  translate: 0 1px;
+  scale: 0.985;
+}
+
+/* Parts of a tilting card that float above it. */
+[data-immersive] [data-pop] {
+  transform: translateZ(36px);
+}
+
+[data-immersive] [data-pop='high'] {
+  transform: translateZ(64px);
+}
+
+/* Light sliding over the card as it turns. */
+[data-immersive] [data-glare] {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 240, 205, 0.28), transparent 46%);
+  mix-blend-mode: screen;
+  transition: opacity 300ms;
+}
+
+[data-immersive] [data-tilting] > [data-glare] {
+  opacity: 1;
+}
+
+/* Sections rise out of the dark as they scroll into view (where the browser supports it). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-immersive] [data-rise] {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0.15;
+    translate: 0 46px;
+    scale: 0.965;
+  }
+}
+
+/* Dealt onto the table one after another. */
+[data-immersive] [data-deal] > * {
+  animation: deal 620ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 55ms);
+}
+
+[data-immersive] [data-deal] > :nth-child(2) { --i: 1; }
+[data-immersive] [data-deal] > :nth-child(3) { --i: 2; }
+[data-immersive] [data-deal] > :nth-child(4) { --i: 3; }
+[data-immersive] [data-deal] > :nth-child(5) { --i: 4; }
+[data-immersive] [data-deal] > :nth-child(6) { --i: 5; }
+[data-immersive] [data-deal] > :nth-child(7) { --i: 6; }
+[data-immersive] [data-deal] > :nth-child(8) { --i: 7; }
+[data-immersive] [data-deal] > :nth-child(n + 9) { --i: 8; }
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(46px) rotateX(-28deg) rotateZ(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-immersive] [data-tilt] {
+    transform: none;
+    translate: none;
+  }
+}

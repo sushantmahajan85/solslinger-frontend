@@ -31,13 +31,13 @@ export function LedgerTab({ data }: { data: BankData }) {
           {data.ledger.map((entry) => (
             <tr key={entry.id}>
               <th scope="row">{ENTRY_LABELS[entry.type] ?? entry.type}</th>
-              <td>{formatDateTime(entry.createdAt)}</td>
-              <td>{entry.reference}</td>
-              <td className={`${styles.right} ${styles.number} ${entry.amount > 0 ? styles.credit : ''}`}>
+              <td data-label="When">{formatDateTime(entry.createdAt)}</td>
+              <td data-label="Reference">{entry.reference}</td>
+              <td data-label="Amount" className={`${styles.right} ${styles.number} ${entry.amount > 0 ? styles.credit : ''}`}>
                 {entry.amount > 0 ? '+' : ''}
                 {formatCredits(entry.amount)}
               </td>
-              <td className={`${styles.right} ${styles.number}`}>{formatCredits(entry.balanceAfter)}</td>
+              <td data-label="Balance after" className={`${styles.right} ${styles.number}`}>{formatCredits(entry.balanceAfter)}</td>
             </tr>
           ))}
         </tbody>

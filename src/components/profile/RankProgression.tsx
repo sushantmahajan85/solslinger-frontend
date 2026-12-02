@@ -18,7 +18,7 @@ function PathCard({ progress, current, note }: { progress: PathProgress; current
   const currentIndex = RANK_ORDER.indexOf(progress.rank);
 
   return (
-    <article className={`${f.panel} ${styles.pathCard}`} aria-labelledby={`path-${progress.path}`}>
+    <article data-lit className={`${f.panel} ${styles.pathCard}`} aria-labelledby={`path-${progress.path}`}>
       <div className={f.panelHead}>
         <div className={f.stackSm}>
           <p className={f.eyebrow}>{config.short}</p>
@@ -92,7 +92,7 @@ export function RankProgression() {
 
   return (
     <div className={styles.rankTab}>
-      <div className={`${f.panel} ${f.panelGold} ${styles.rankSummary}`}>
+      <div data-lit className={`${f.panel} ${f.panelGold} ${styles.rankSummary}`}>
         <div className={styles.rankSeal} aria-hidden="true">
           <span>{RANK_LABEL[me.rank].charAt(0)}</span>
         </div>

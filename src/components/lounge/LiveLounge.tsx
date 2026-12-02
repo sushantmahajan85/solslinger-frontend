@@ -39,7 +39,7 @@ export function LiveLounge({ actions }: { actions: LoungeActions }) {
   const pinAuthor = activePin ? (activePin.from === 'me' ? null : playerById(activePin.from)) : null;
 
   return (
-    <section className={`${f.panel} ${styles.chatPanel}`} aria-labelledby="chat-title">
+    <section data-lit className={`${f.panel} ${styles.chatPanel}`} aria-labelledby="chat-title">
       <header className={styles.chatHead}>
         <div className={f.stackSm}>
           <p className={f.eyebrow}>The Bloody Raven · Public</p>
@@ -149,7 +149,7 @@ export function LoungeSidebar({ actions, onClose }: { actions: LoungeActions; on
   return (
     <aside id="lounge-bar" className={styles.loungeSide} aria-label="At the bar">
       <span className={styles.barGrip} aria-hidden="true" />
-      <section className={`${f.panel} ${styles.barPanel}`} aria-labelledby="online-title">
+      <section data-lit className={`${f.panel} ${styles.barPanel}`} aria-labelledby="online-title">
         <div className={f.panelHead}>
           <h2 id="online-title" className={f.panelSubtitle}>
             At the bar

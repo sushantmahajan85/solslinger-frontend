@@ -1067,3 +1067,209 @@
     transform: none;
   }
 }
+
+/* =========================================================================
+   Immersive modules (not the Bank): glass, lantern light, depth.
+   ========================================================================= */
+:global([data-immersive]) .panel {
+  border-radius: 14px;
+  border-color: rgba(201, 164, 92, 0.24);
+  background: linear-gradient(180deg, rgba(255, 238, 205, 0.06), transparent 130px), rgba(17, 13, 9, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 190, 0.14),
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+
+:global([data-immersive]) .panel::before,
+:global([data-immersive]) .panel::after {
+  border: 0;
+}
+
+/* A lantern that follows the pointer across the panel. */
+:global([data-immersive]) .panel[data-lit]::before {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: inherit;
+  background: radial-gradient(320px circle at var(--lx, 50%) var(--ly, 0), rgba(255, 190, 100, 0.13), transparent 70%);
+  opacity: 0;
+  transition: opacity 400ms;
+}
+
+:global([data-immersive]) .panel[data-lit]:hover::before {
+  opacity: 1;
+}
+
+:global([data-immersive]) .panelGold {
+  border-color: var(--brass);
+  background:
+    radial-gradient(ellipse 80% 60% at 100% 0%, rgba(229, 199, 127, 0.18), transparent 60%),
+    linear-gradient(160deg, rgba(40, 30, 15, 0.86), rgba(15, 11, 7, 0.86) 75%);
+}
+
+:global([data-immersive]) .pageTitle {
+  font-size: clamp(32px, 5vw, 64px);
+  background: linear-gradient(100deg, var(--text-1) 20%, var(--gold-bright) 42%, #fff6df 50%, var(--gold-bright) 58%, var(--text-1) 80%) 0 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.75));
+  animation: title-gleam 7s ease-in-out infinite;
+}
+
+:global([data-immersive]) .pageHeaderCompact .pageTitle {
+  font-size: clamp(24px, 2.6vw, 38px);
+}
+
+@keyframes title-gleam {
+  0%,
+  35% {
+    background-position: 100% 0;
+  }
+  75%,
+  100% {
+    background-position: 0 0;
+  }
+}
+
+:global([data-immersive]) .stats {
+  gap: var(--space-2);
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+
+:global([data-immersive]) .stat {
+  border: 1px solid rgba(201, 164, 92, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(62, 47, 26, 0.5), rgba(15, 11, 7, 0.76));
+  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.12);
+}
+
+:global([data-immersive]) .stat dd {
+  color: var(--gold-bright);
+}
+
+:global([data-immersive]) .chip {
+  background-color: rgba(12, 9, 6, 0.6);
+}
+
+/* Tabs: a brass-edged rail with a lit plate. */
+:global([data-immersive]) .tabs {
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid rgba(201, 164, 92, 0.24);
+  border-radius: 14px;
+  background: rgba(12, 9, 6, 0.72);
+}
+
+:global([data-immersive]) .tabs button {
+  min-height: 42px;
+  border-radius: 10px;
+  transition:
+    color var(--dur-fast),
+    transform 180ms var(--ease-out);
+}
+
+:global([data-immersive]) .tabs button:hover {
+  background: rgba(229, 199, 127, 0.07);
+}
+
+:global([data-immersive]) .tabs button:active {
+  transform: scale(0.96);
+}
+
+:global([data-immersive]) .tabs button::after {
+  display: none;
+}
+
+:global([data-immersive]) .tabs button[aria-selected='true'] {
+  background: linear-gradient(180deg, #ecd08a, #b48d4b);
+  color: var(--text-on-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 225, 0.75),
+    0 6px 20px rgba(229, 180, 90, 0.3);
+}
+
+:global([data-immersive]) .tabs button[aria-selected='true'] .tabCount {
+  background: rgba(0, 0, 0, 0.28);
+  color: #2a1f0d;
+}
+
+:global([data-immersive]) .tabPanel {
+  animation: panel-turn 460ms var(--ease-out);
+}
+
+@keyframes panel-turn {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) translateY(18px) rotateX(-5deg);
+  }
+}
+
+:global([data-immersive]) .avatar {
+  border-width: 2px;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.55),
+    0 0 16px color-mix(in srgb, var(--faction-glow) 32%, transparent);
+}
+
+:global([data-immersive]) .onlineDot[data-online='true'] {
+  animation: pulse-dot 2.2s ease-out infinite;
+}
+
+@keyframes pulse-dot {
+  from {
+    box-shadow: 0 0 0 0 rgba(87, 199, 182, 0.5);
+  }
+  to {
+    box-shadow: 0 0 0 8px rgba(87, 199, 182, 0);
+  }
+}
+
+:global([data-immersive]) .progress {
+  height: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+:global([data-immersive]) .input,
+:global([data-immersive]) .textarea {
+  border-radius: 10px;
+}
+
+/* Medals: struck coins that spin when touched. */
+:global([data-immersive]) .medal {
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(52, 40, 23, 0.55), rgba(14, 10, 7, 0.8));
+}
+
+:global([data-immersive]) .medalSvg {
+  transition: transform 800ms var(--ease-out);
+}
+
+:global([data-immersive]) .medal:hover .medalSvg {
+  transform: rotateY(360deg) scale(1.1);
+}
+
+:global([data-immersive]) .medal[data-unlocked='true'] .medalSvg {
+  filter: drop-shadow(0 0 12px rgba(229, 199, 127, 0.5));
+}
+
+:global([data-immersive]) .sheetPanel {
+  background:
+    radial-gradient(ellipse 100% 40% at 50% 0%, rgba(229, 170, 90, 0.16), transparent 70%),
+    #14100b;
+}
+
+@media (max-width: 760px) {
+  /* Blur over a moving scene is costly on phones. */
+  :global([data-immersive]) .panel {
+    backdrop-filter: none;
+    background: linear-gradient(180deg, rgba(255, 238, 205, 0.05), transparent 130px), rgba(17, 13, 9, 0.88);
+  }
+
+  :global([data-immersive]) .pageDescription {
+    font-size: 14px;
+  }
+}

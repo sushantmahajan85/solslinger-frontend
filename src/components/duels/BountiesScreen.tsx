@@ -323,15 +323,17 @@ export function BountiesScreen() {
         <span className={f.chip}>Headhunter progress: {Math.min(state.bountiesClaimed, 3)}/3 claims</span>
       </div>
 
-      <ul className={styles.board}>
+      <ul className={styles.board} data-deal>
         {board.map((bounty) => {
           const character = characterBySlug(bounty.characterSlug);
           const status = statusOf(bounty);
           return (
             <li key={bounty.characterSlug}>
-              <button type="button" className={styles.poster} data-faction={bounty.faction} data-kind={bounty.kind} onClick={() => setDetails(bounty)}>
+              <button type="button" data-tilt="11" className={styles.poster} data-faction={bounty.faction} data-kind={bounty.kind} onClick={() => setDetails(bounty)}>
+                <span data-glare aria-hidden="true" />
+                <span className={styles.nail} aria-hidden="true" />
                 <span className={styles.posterWanted}>{bounty.kind === 'defend' ? 'Bounty on you' : 'Wanted'}</span>
-                <span className={styles.posterFrame}>
+                <span className={styles.posterFrame} data-pop>
                   {character ? <img src={character.portrait.srcSmall} alt="" width={character.portrait.width} height={character.portrait.height} /> : null}
                   {bounty.kind === 'blocked' ? (
                     <span className={styles.posterLock}>
@@ -341,7 +343,7 @@ export function BountiesScreen() {
                 </span>
                 <span className={styles.posterName}>{character?.name ?? bounty.characterSlug}</span>
                 <FactionBadge faction={bounty.faction} />
-                <span className={styles.posterReward}>
+                <span className={styles.posterReward} data-pop="high">
                   <strong>{formatCredits(bounty.ac)} AC</strong>
                   <span>+{bounty.renown} Renown</span>
                 </span>
@@ -358,7 +360,7 @@ export function BountiesScreen() {
         })}
       </ul>
 
-      <section className={f.stack} aria-labelledby="debts-title">
+      <section className={f.stack} data-rise aria-labelledby="debts-title">
         <h2 id="debts-title" className={f.panelTitle}>
           Blood Debts
         </h2>
@@ -419,7 +421,7 @@ export function BountiesScreen() {
         )}
       </section>
 
-      <div className={f.grid2}>
+      <div className={f.grid2} data-rise>
         <BountyRules />
         <CowardTaxRules />
       </div>

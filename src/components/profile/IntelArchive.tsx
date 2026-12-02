@@ -75,14 +75,15 @@ export function IntelArchive() {
       </div>
 
       {shown.length ? (
-        <ul className={styles.archiveGrid}>
+        <ul className={styles.archiveGrid} data-deal>
           {shown.map((character) => {
             const theme = themeFromSlug(character.faction?.slug ?? '');
             return (
               <li key={character.slug}>
-                <button type="button" className={styles.wanted} data-faction={theme} onClick={() => setOpen(character)}>
+                <button type="button" data-tilt="11" className={styles.wanted} data-faction={theme} onClick={() => setOpen(character)}>
+                  <span data-glare aria-hidden="true" />
                   <span className={styles.wantedLabel}>Wanted</span>
-                  <span className={styles.wantedFrame}>
+                  <span className={styles.wantedFrame} data-pop>
                     <img src={character.portrait.srcSmall} alt="" width={character.portrait.width} height={character.portrait.height} loading="lazy" />
                   </span>
                   <span className={styles.wantedName}>{character.name}</span>

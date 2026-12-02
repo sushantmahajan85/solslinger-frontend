@@ -1,0 +1,593 @@
+/* =========================================================================
+   The vault: entrance door, balance, strongbox, rank ladder
+   ========================================================================= */
+
+/* ---- Entrance ---- */
+.entrance {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  min-height: min(680px, calc(100dvh - var(--shell-header-h, 64px) - 160px));
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(70vw, 52dvh, 400px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0a0704 60%, #2b241b 61% 66%, #0d0a07 67%);
+  box-shadow:
+    0 0 0 14px #1d1811,
+    0 0 0 16px #6d5228,
+    0 40px 80px rgba(0, 0, 0, 0.8);
+  perspective: 1400px;
+}
+
+.glow {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 220, 140, 0.95) 0, rgba(255, 176, 72, 0.5) 34%, transparent 68%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 900ms ease-out;
+}
+
+.door {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 0 50%;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.7));
+}
+
+.wheel,
+.dial {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.entrance .dial {
+  animation: tumble 6s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+.entrance .wheel {
+  animation: nudge 3s ease-in-out infinite;
+}
+
+.entrance[data-open='true'] {
+  cursor: pointer;
+}
+
+.entrance[data-open='true'] .wheel {
+  animation: unlock 800ms cubic-bezier(0.5, 0, 0.2, 1) forwards;
+}
+
+.entrance[data-open='true'] .door {
+  animation: swing 1100ms cubic-bezier(0.6, 0, 0.2, 1) 750ms forwards;
+}
+
+.entrance[data-open='true'] .glow {
+  opacity: 1;
+  transition-delay: 800ms;
+}
+
+.entranceText {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+@keyframes tumble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(140deg);
+  }
+  65% {
+    transform: rotate(-60deg);
+  }
+}
+
+@keyframes nudge {
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes unlock {
+  to {
+    transform: rotate(216deg);
+  }
+}
+
+@keyframes swing {
+  to {
+    transform: rotateY(-104deg);
+  }
+}
+
+/* ---- Hero ---- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: var(--space-4);
+  animation: reveal 700ms var(--ease-out);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.vault,
+.strongbox,
+.ladder {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #5d4621;
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+    linear-gradient(165deg, #2c2720, #14110d 58%, #0c0a07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 190, 0.2),
+    inset 0 0 50px rgba(0, 0, 0, 0.5),
+    0 26px 60px rgba(0, 0, 0, 0.55);
+}
+
+.vault {
+  display: grid;
+  grid-template-columns: clamp(150px, 30%, 240px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 36px);
+  padding: clamp(18px, 3vw, 32px);
+}
+
+/* Gold light spilling out from behind the door. */
+.vault::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 52% 92% at 22% 50%, rgba(255, 186, 84, 0.34), transparent 70%);
+  animation: breathe 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.vaultDoor {
+  position: relative;
+  aspect-ratio: 1;
+  perspective: 900px;
+}
+
+.vaultDoor .glow {
+  opacity: 0.4;
+}
+
+.vaultDoor .door {
+  transition: transform 900ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vaultDoor .wheel {
+  transition: transform 1100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Left ajar: a little wider when you come close. */
+.vaultDoor .door {
+  transform: rotateY(-16deg);
+}
+
+.vault:hover .door {
+  transform: rotateY(-42deg);
+}
+
+.vault:hover .glow {
+  opacity: 1;
+}
+
+.vault:hover .wheel {
+  transform: rotate(144deg);
+}
+
+.vaultText {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.overline {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.balance {
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5.4vw, 72px);
+  font-weight: 700;
+  line-height: 1.05;
+  color: #ffe6a8;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 34px rgba(255, 190, 90, 0.5),
+    0 3px 0 rgba(70, 45, 10, 0.8);
+  overflow-wrap: anywhere;
+}
+
+.balance > span:last-child {
+  font-family: var(--font-ui);
+  font-size: 0.3em;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+/* A short stack of gold bars. */
+.bars {
+  display: flex;
+  gap: 5px;
+  margin-top: var(--space-2);
+  perspective: 300px;
+}
+
+.bars i {
+  flex: 0 1 46px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fff0bf 0 18%, #d9ad55 20% 60%, #8d6424);
+  box-shadow:
+    0 5px 0 #5a3d12,
+    0 9px 12px rgba(0, 0, 0, 0.6);
+  clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
+  animation: drop-in 600ms var(--ease-out) backwards;
+}
+
+.bars i:nth-child(2) { animation-delay: 90ms; }
+.bars i:nth-child(3) { animation-delay: 180ms; }
+.bars i:nth-child(4) { animation-delay: 270ms; }
+.bars i:nth-child(5) { animation-delay: 360ms; }
+.bars i:nth-child(6) { animation-delay: 450ms; }
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+
+/* ---- Strongbox ---- */
+.strongbox {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.lid {
+  position: relative;
+  height: 46px;
+  border-bottom: 3px solid #0a0704;
+  background:
+    radial-gradient(circle at 18px 50%, #d8b76c 0 4px, transparent 5px),
+    radial-gradient(circle at calc(100% - 18px) 50%, #d8b76c 0 4px, transparent 5px),
+    linear-gradient(180deg, #6d5730, #3a2c15);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.lock {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  border: 2px solid #2c1e0a;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #f4dc9d, #a67c38 60%, #674a1b);
+  color: #2c1e0a;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.6);
+}
+
+.strongbox[data-ready='true'] {
+  border-color: var(--gold-bright);
+}
+
+.strongbox[data-ready='true'] .lock {
+  animation: rattle 2.6s ease-in-out infinite;
+}
+
+.strongbox[data-ready='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 50px rgba(255, 190, 90, 0.36);
+  animation: breathe 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes rattle {
+  0%,
+  76%,
+  100% {
+    transform: none;
+  }
+  82%,
+  92% {
+    transform: rotate(-10deg);
+  }
+  87%,
+  97% {
+    transform: rotate(10deg);
+  }
+}
+
+.boxBody {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  gap: var(--space-3);
+  padding: 32px var(--space-6) var(--space-4);
+}
+
+.boxHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dropAmount {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.note {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.fine {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.countdown {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid #3a2e1a;
+  border-radius: 10px;
+  background: #070504;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9);
+}
+
+.countdown p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.countdown strong {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 22px;
+  color: #ffb957;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(255, 160, 60, 0.6);
+}
+
+.track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #1c150c;
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7a5521, #ffb957);
+}
+
+/* ---- Rank ladder: brass seals along a rail ---- */
+.ladder {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+}
+
+.ladder ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ladder ol::before {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: 10%;
+  right: 10%;
+  height: 3px;
+  background: linear-gradient(90deg, #a67c38, #2b2216);
+}
+
+.ladder li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.seal {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border: 2px solid #3a3226;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #3a342b, #15110c 70%);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  transition: transform 700ms var(--ease-out);
+}
+
+.ladder li:hover .seal {
+  transform: rotateY(360deg);
+}
+
+.ladder li[data-state='passed'] .seal,
+.ladder li[data-state='current'] .seal {
+  border-color: #6d4f1e;
+  background: radial-gradient(circle at 35% 28%, #fff1c8, #d0a755 45%, #7a5a26);
+  color: #3c2708;
+}
+
+.ladder li[data-state='passed'] {
+  color: var(--text-2);
+}
+
+.ladder li[data-state='current'] {
+  color: var(--text-1);
+}
+
+.ladder li[data-state='current'] .seal {
+  box-shadow: 0 0 26px rgba(255, 190, 90, 0.65);
+}
+
+.rankName {
+  font-weight: 600;
+}
+
+.rankDrop {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.you {
+  position: absolute;
+  top: -5px;
+  left: calc(50% + 14px);
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--gold-bright);
+  color: var(--text-on-accent);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .hero {
+    gap: var(--space-3);
+  }
+
+  /* The door sits half hidden behind the figure. */
+  .vault {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 190px;
+  }
+
+  .vaultDoor {
+    position: absolute;
+    top: 50%;
+    right: -64px;
+    width: 220px;
+    opacity: 0.62;
+    translate: 0 -50%;
+  }
+
+  .vault::before {
+    background: radial-gradient(ellipse 70% 92% at 86% 50%, rgba(255, 186, 84, 0.34), transparent 70%);
+  }
+
+  .vaultText {
+    text-shadow: 0 2px 10px #000;
+  }
+
+  .bars i {
+    flex-basis: 26px;
+    height: 14px;
+  }
+
+  .boxBody {
+    padding-inline: var(--space-4);
+  }
+
+  .ladder {
+    padding: var(--space-4) var(--space-2);
+  }
+
+  .ladder > h2 {
+    padding-left: var(--space-2);
+  }
+
+  .ladder li {
+    font-size: 10px;
+  }
+
+  .rankDrop {
+    font-size: 10px;
+  }
+
+  .seal {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+  }
+
+  .ladder ol::before {
+    top: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrance .dial,
+  .entrance .wheel,
+  .vault::before {
+    animation: none;
+  }
+}

@@ -29,10 +29,12 @@ export function PossePass() {
 
   return (
     <div className={styles.posseLayout}>
-      <article className={styles.pass} data-owned={posseOwned} aria-labelledby="pass-title">
+      <article data-tilt="10" className={styles.pass} data-owned={posseOwned} aria-labelledby="pass-title">
+        <span data-glare aria-hidden="true" />
+        <div className={styles.foil} aria-hidden="true" />
         <div className={styles.passEdge} aria-hidden="true" />
         <p className={styles.passOverline}>The Bleeding Banks Territories · Admit one</p>
-        <h3 id="pass-title" className={styles.passTitle}>
+        <h3 id="pass-title" className={styles.passTitle} data-pop="high">
           Posse Pass
         </h3>
         <p className={styles.passHolder}>
@@ -58,7 +60,7 @@ export function PossePass() {
         <p className={styles.passFine}>Paid through the Bank with $SLINGER. Never asks for a seed phrase or private key.</p>
       </article>
 
-      <section className={f.panel} aria-labelledby="benefits-title">
+      <section data-lit className={f.panel} aria-labelledby="benefits-title">
         <h3 id="benefits-title" className={f.panelTitle}>
           What the pass carries
         </h3>

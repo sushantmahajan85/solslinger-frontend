@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { Avatar, FactionBadge, PageHeader, PlayerName, ProgressBar, Tabs, tabPanelProps, frontierStyles as f, type TabDef } from '@/components/frontier/ui';
@@ -59,7 +61,7 @@ function useMyLedger() {
 }
 
 export function LeaderboardScreen() {
-  const { me, players, state } = useFrontier();
+  const { me, players, state, characterBySlug } = useFrontier();
   const now = useNow(1000);
   const [board, setBoard] = useState<Board>('global');
   const ledger = useMyLedger();
@@ -125,6 +127,23 @@ export function LeaderboardScreen() {
         <div>
           <Tabs tabs={tabs} value={board} onChange={setBoard} label="Leaderboard" idBase="board" />
           <div {...tabPanelProps('board', board)}>
+            <ol className={styles.podium} aria-label="Top three">
+              {rows.slice(0, 3).map((row, index) => (
+                <li key={row.id} data-place={index + 1} data-faction={row.faction}>
+                  <div className={styles.champion} data-tilt="12">
+                    <span data-glare aria-hidden="true" />
+                    {characterBySlug(row.slug) ? <img src={characterBySlug(row.slug)?.portrait.src} alt="" /> : null}
+                    <span className={styles.championName} data-pop>
+                      {row.username}
+                    </span>
+                  </div>
+                  <div className={styles.plinth}>
+                    <strong>{index + 1}</strong>
+                    <span>{formatCredits(row.points)} pts</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
             <div className={styles.table} role="table" aria-label={`${board === 'global' ? 'Global' : FACTION_SHORT[board as FactionTheme]} leaderboard`}>
               <div className={styles.tableHead} role="row">
                 <span role="columnheader">#</span>
@@ -178,7 +197,7 @@ export function LeaderboardScreen() {
         </div>
 
         <aside className={`${f.stack} ${f.sticky}`} aria-label="Your points today">
-          <section className={f.panel} aria-labelledby="ledger-title">
+          <section data-lit className={f.panel} aria-labelledby="ledger-title">
             <div className={f.panelHead}>
               <h2 id="ledger-title" className={f.panelSubtitle}>
                 Daily activity ledger
@@ -209,7 +228,7 @@ export function LeaderboardScreen() {
             </ul>
           </section>
 
-          <section className={`${f.panel} ${f.panelGold}`} aria-labelledby="wealth-title">
+          <section data-lit className={`${f.panel} ${f.panelGold}`} aria-labelledby="wealth-title">
             <h2 id="wealth-title" className={f.panelSubtitle}>
               Wealth multiplier
             </h2>

@@ -171,6 +171,7 @@ export function PrivateRooms({ actions }: { actions: LoungeActions }) {
                             onClick={() => {
                               respond(invite.id, true);
                               setDrinksOpen(false);
+                              actions.serve({ playerId: player.id, direction: 'in' });
                               toast.show({ tone: 'success', title: `Room open with ${player.username}`, message: 'They can now see your Profile Canvas.' });
                             }}
                           >
@@ -181,9 +182,16 @@ export function PrivateRooms({ actions }: { actions: LoungeActions }) {
                           </Button>
                         </div>
                       ) : (
-                        <span className={styles.statusPill} data-status={status}>
-                          {STATUS_LABEL[status]}
-                        </span>
+                        <div className={f.row}>
+                          <span className={styles.statusPill} data-status={status}>
+                            {STATUS_LABEL[status]}
+                          </span>
+                          {status === 'accepted' ? (
+                            <button type="button" className={styles.textButton} onClick={() => actions.serve({ playerId: player.id, direction: 'in' })}>
+                              <GlassIcon size={14} /> Watch again
+                            </button>
+                          ) : null}
+                        </div>
                       )}
                     </div>
                   </li>
@@ -225,6 +233,9 @@ export function PrivateRooms({ actions }: { actions: LoungeActions }) {
                             <ImageIcon size={14} /> View canvas
                           </button>
                         ) : null}
+                        <button type="button" className={styles.textButton} onClick={() => actions.serve({ playerId: player.id, direction: 'out' })}>
+                          <GlassIcon size={14} /> Watch again
+                        </button>
                       </div>
                     </div>
                   </li>

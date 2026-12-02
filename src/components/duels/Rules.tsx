@@ -3,7 +3,7 @@ import { BOUNTY, DUEL_TIMING, REMATCH_COOLDOWN_MS } from '@/lib/frontier/config'
 
 export function AntiRiggingRules() {
   return (
-    <section className={f.panel} aria-labelledby="rigging-title">
+    <section data-lit className={f.panel} aria-labelledby="rigging-title">
       <h2 id="rigging-title" className={f.panelSubtitle}>
         Anti-rigging rules
       </h2>
@@ -34,7 +34,7 @@ export function AntiRiggingRules() {
 
 export function BountyRules() {
   return (
-    <section className={f.panel} aria-labelledby="bounty-rules-title">
+    <section data-lit className={f.panel} aria-labelledby="bounty-rules-title">
       <h2 id="bounty-rules-title" className={f.panelSubtitle}>
         Bounty law
       </h2>
@@ -73,7 +73,7 @@ export function BountyRules() {
 
 export function CowardTaxRules() {
   return (
-    <section className={`${f.panel}`} aria-labelledby="coward-title">
+    <section data-lit className={`${f.panel}`} aria-labelledby="coward-title">
       <h2 id="coward-title" className={f.panelSubtitle}>
         Coward Tax
       </h2>

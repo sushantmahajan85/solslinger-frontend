@@ -69,7 +69,7 @@ export function ProfileCanvas({ actions, viewing, onView }: { actions: LoungeAct
 
   return (
     <div className={styles.canvasLayout}>
-      <aside className={f.panel} aria-label="Choose a canvas">
+      <aside data-lit className={f.panel} aria-label="Choose a canvas">
         <h2 className={f.panelSubtitle}>Whose canvas?</h2>
         <ul className={styles.canvasPicker}>
           <li>
@@ -127,7 +127,7 @@ export function ProfileCanvas({ actions, viewing, onView }: { actions: LoungeAct
           </div>
         ) : null}
 
-        <ul className={styles.canvasGrid}>
+        <ul className={styles.canvasGrid} data-deal>
           {tiles.map((tile, index) => {
             const visible = unlocked;
             return (

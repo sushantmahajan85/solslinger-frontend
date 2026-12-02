@@ -794,3 +794,299 @@
     animation: none;
   }
 }
+
+/* =========================================================================
+   Immersive layer
+   ========================================================================= */
+/* ---- Map on the war table ---- */
+.mapFrame {
+  padding: var(--space-4);
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 11px),
+    linear-gradient(180deg, #4a2c16, #24140a);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 220, 160, 0.25),
+    inset 0 0 0 5px rgba(0, 0, 0, 0.35),
+    0 14px 0 #150b05,
+    0 44px 70px rgba(0, 0, 0, 0.65);
+}
+
+.mapTable {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.mapGround {
+  fill: #2a1f10;
+}
+
+.mapGrid {
+  stroke: rgba(229, 199, 127, 0.1);
+}
+
+.region {
+  transition: transform 380ms var(--ease-out);
+}
+
+/* Stacked edges give each sector its thickness. */
+.regionSide {
+  fill: color-mix(in srgb, var(--faction-glow) 22%, #0a0704);
+}
+
+.region:hover,
+.region[data-selected='true'] {
+  transform: translateY(-9px);
+}
+
+.region[data-selected='true'] .regionEdge {
+  stroke-dasharray: 14 8;
+  animation: march 1.2s linear infinite;
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.region[data-contested='true'] .regionHatch {
+  animation: contested 3.4s ease-in-out infinite;
+}
+
+@keyframes contested {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.beacon {
+  fill: none;
+  stroke: var(--faction-glow);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beacon 2.6s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes beacon {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+.river {
+  stroke-dasharray: 26 10;
+  animation: river 5s linear infinite;
+}
+
+@keyframes river {
+  to {
+    stroke-dashoffset: -144;
+  }
+}
+
+.fog {
+  position: absolute;
+  inset: -20% -50%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 16% 24% at 30% 40%, rgba(226, 204, 170, 0.2), transparent 70%),
+    radial-gradient(ellipse 20% 20% at 58% 62%, rgba(226, 204, 170, 0.16), transparent 70%),
+    radial-gradient(ellipse 14% 22% at 74% 34%, rgba(226, 204, 170, 0.14), transparent 70%);
+  animation: fog 24s ease-in-out infinite alternate;
+}
+
+@keyframes fog {
+  from {
+    transform: translateX(-9%);
+  }
+  to {
+    transform: translateX(11%);
+  }
+}
+
+.compass path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: needle 6s ease-in-out infinite;
+}
+
+@keyframes needle {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+.details {
+  animation: fade-in 360ms var(--ease-out);
+}
+
+/* ---- Podium ---- */
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(8px, 2vw, 22px);
+  max-width: 680px;
+  margin: 0 auto var(--space-6);
+  padding: var(--space-4) 0 0;
+  list-style: none;
+}
+
+.podium li {
+  display: grid;
+  animation: climb 900ms var(--ease-out) both;
+}
+
+.podium li[data-place='1'] {
+  order: 2;
+  animation-delay: 360ms;
+}
+
+.podium li[data-place='2'] {
+  order: 1;
+  animation-delay: 180ms;
+}
+
+.podium li[data-place='3'] {
+  order: 3;
+}
+
+@keyframes climb {
+  from {
+    opacity: 0;
+    transform: translateY(90px);
+  }
+}
+
+.champion {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 2px solid var(--faction-glow);
+  border-radius: 14px 14px 0 0;
+  background: #0c0906;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--faction-glow) 30%, transparent);
+}
+
+.podium li[data-place='1'] .champion {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 60px rgba(229, 180, 90, 0.45);
+}
+
+.champion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 14%;
+}
+
+.championName {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 30px 6px 8px;
+  overflow: hidden;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.92), transparent);
+  font-size: clamp(11px, 1.6vw, 15px);
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A block of stone with a lit top edge. */
+.plinth {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 70px;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, #7a5c2c, #3b2a12 16%, #1a1208);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 232, 180, 0.6),
+    0 18px 34px rgba(0, 0, 0, 0.55);
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.podium li[data-place='1'] .plinth {
+  height: 108px;
+  background: linear-gradient(180deg, #e9cb84, #8d6a30 16%, #2c1f0c);
+}
+
+.podium li[data-place='3'] .plinth {
+  height: 54px;
+}
+
+.plinth strong {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+  color: var(--gold-bright);
+}
+
+.podium li[data-place='1'] strong {
+  font-size: 40px;
+}
+
+.table {
+  border-color: rgba(201, 164, 92, 0.24);
+  border-radius: 14px;
+  background: rgba(15, 11, 7, 0.84);
+}
+
+.tableRow {
+  transition:
+    background var(--dur-fast),
+    box-shadow var(--dur-base);
+}
+
+.tableRow:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--faction-glow) 16%, transparent), transparent 70%);
+  box-shadow: inset 4px 0 0 var(--faction-glow);
+}
+
+.headerLink {
+  border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+  .mapFrame {
+    padding: var(--space-2);
+    box-shadow:
+      0 8px 0 #150b05,
+      0 24px 40px rgba(0, 0, 0, 0.6);
+  }
+
+  /* The map is scaled down on phones, so its lettering is scaled up. */
+  .labelName {
+    font-size: 30px;
+  }
+
+  .labelMeta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fog,
+  .beacon {
+    display: none;
+  }
+
+  .region:hover,
+  .region[data-selected='true'] {
+    transform: none;
+  }
+}

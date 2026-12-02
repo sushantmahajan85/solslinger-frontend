@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
+
 import { useState } from 'react';
 import { Avatar, EmptyState, FactionBadge, PlayerName, RankBadge, frontierStyles as f } from '@/components/frontier/ui';
 import { Button } from '@/components/ui/Button';
@@ -15,7 +17,7 @@ import styles from './Lounge.module.css';
 const IDENTITIES: MatchIdentity[] = ['MALE', 'FEMALE', 'AMBIENT'];
 
 export function Directory({ actions }: { actions: LoungeActions }) {
-  const { players, state } = useFrontier();
+  const { players, state, characterBySlug } = useFrontier();
   const { now } = useLounge();
   const [query, setQuery] = useState('');
   const [identity, setIdentity] = useState<MatchIdentity | 'all'>('all');
@@ -116,10 +118,15 @@ export function Directory({ actions }: { actions: LoungeActions }) {
       </div>
 
       {shown.length ? (
-        <ul className={styles.directoryGrid}>
+        <ul className={styles.directoryGrid} data-deal>
           {shown.map((player) => (
-            <li key={player.id} className={styles.playerCard} data-faction={player.faction}>
-              <div className={styles.playerCardTop}>
+            <li key={player.id}>
+              <article className={styles.playerCard} data-tilt="8" data-faction={player.faction}>
+              <span data-glare aria-hidden="true" />
+              <span className={styles.cardArt} aria-hidden="true">
+                {characterBySlug(player.characterSlug) ? <img src={characterBySlug(player.characterSlug)?.portrait.src} alt="" loading="lazy" /> : null}
+              </span>
+              <div className={styles.playerCardTop} data-pop>
                 <button type="button" className={styles.avatarButton} onClick={() => actions.peek(player.id)} aria-label={`Flash peek ${player.username}`}>
                   <Avatar slug={player.characterSlug} faction={player.faction} name={player.username} size={52} />
                 </button>
@@ -153,6 +160,7 @@ export function Directory({ actions }: { actions: LoungeActions }) {
                   <EyeIcon size={16} />
                 </button>
               </div>
+              </article>
             </li>
           ))}
         </ul>

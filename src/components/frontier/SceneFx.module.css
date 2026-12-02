@@ -1,0 +1,268 @@
+/* ---- The room behind the modules ---- */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #080605;
+}
+
+.art {
+  position: absolute;
+  inset: -4%;
+  background: url('/scene/saloon.webp') center 30% / cover no-repeat;
+  opacity: 0.5;
+  transform: translate3d(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -10px), 0) scale(1.03);
+  animation: scene-in 1.4s var(--ease-out);
+}
+
+.scene[data-scene='lounge'] .art {
+  opacity: 0.72;
+}
+
+.scene[data-scene='duels'] .art {
+  background: linear-gradient(180deg, #160c0a 0%, #3a1a0f 34%, #8a4218 56%, #c9752c 64%, #2a130a 65%, #0a0605 100%);
+  opacity: 0.75;
+}
+
+.scene[data-scene='bounties'] .art {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0 2px, transparent 2px 148px),
+    repeating-linear-gradient(90deg, rgba(120, 74, 34, 0.12) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, #3a2414, #1c110a 70%, #0d0806);
+  opacity: 0.85;
+}
+
+/* A wall of deposit boxes under one swinging lamp. */
+.scene[data-scene='bank'] .art {
+  background:
+    radial-gradient(circle at 50% 50%, #8d6c35 0 3px, transparent 4px) 0 0 / 120px 76px,
+    linear-gradient(rgba(0, 0, 0, 0.75) 0 0) 0 0 / 120px 3px,
+    linear-gradient(rgba(0, 0, 0, 0.75) 0 0) 0 0 / 3px 76px,
+    linear-gradient(rgba(255, 235, 190, 0.1) 0 0) 0 3px / 120px 1px,
+    linear-gradient(150deg, #6a5c48, #3d3428 50%, #221c15);
+  background-repeat: repeat, repeat-y, repeat, repeat-y, no-repeat;
+  background-size: 120px 76px, 100% 76px, 120px 76px, 100% 76px, 100% 100%;
+  opacity: 1;
+}
+
+.scene[data-scene='bank']::before {
+  content: '';
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  z-index: 1;
+  width: 130vmax;
+  height: 120%;
+  margin-left: -65vmax;
+  background: conic-gradient(from 180deg at 50% 0, transparent 0 0, rgba(255, 196, 104, 0.22) 0 24deg, transparent 34deg 326deg, rgba(255, 196, 104, 0.22) 336deg);
+  transform-origin: 50% 0;
+  filter: blur(22px);
+  animation: lamp-swing 9s ease-in-out infinite alternate;
+}
+
+@keyframes lamp-swing {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+.scene[data-scene='leaderboard'] .art {
+  background: url('/scene/card_table.webp') center 62% / min(1500px, 170vw) no-repeat;
+  opacity: 0.34;
+}
+
+.scene[data-scene='territories'] .art {
+  filter: saturate(0.6) brightness(0.7);
+}
+
+/* High noon: a low sun and the far ridge, each at its own depth. */
+.sun {
+  position: absolute;
+  top: 34%;
+  left: 62%;
+  width: min(46vw, 420px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 160, 0.95) 0 22%, rgba(255, 168, 76, 0.45) 34%, transparent 68%);
+  transform: translate(calc(-50% + var(--px, 0) * -34px), calc(-30% + var(--py, 0) * -16px));
+  animation: sun 7s ease-in-out infinite alternate;
+}
+
+.ridge {
+  position: absolute;
+  inset: 52% -6% 0;
+  background: linear-gradient(180deg, #1b0d08, #070403 60%);
+  clip-path: polygon(0 22%, 7% 12%, 12% 14%, 15% 5%, 24% 5%, 26% 16%, 38% 20%, 44% 11%, 47% 11%, 49% 19%, 63% 22%, 70% 8%, 80% 8%, 82% 17%, 91% 12%, 100% 20%, 100% 100%, 0 100%);
+  transform: translate3d(calc(var(--px, 0) * -52px), 0, 0);
+}
+
+.lanterns {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -10px), 0);
+}
+
+.scene[data-scene='duels'] .lanterns,
+.scene[data-scene='bank'] .lanterns,
+.scene[data-scene='leaderboard'] .lanterns {
+  display: none;
+}
+
+.lanterns span {
+  position: absolute;
+  width: min(34vw, 360px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 176, 84, 0.34), transparent 66%);
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%);
+  animation: flicker 5.2s ease-in-out infinite;
+}
+
+.smoke {
+  position: absolute;
+  inset: 20% -30% -20%;
+  opacity: 0.4;
+  background:
+    radial-gradient(ellipse 34% 26% at 22% 60%, rgba(214, 178, 132, 0.2), transparent 70%),
+    radial-gradient(ellipse 38% 22% at 72% 72%, rgba(214, 178, 132, 0.16), transparent 70%);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.smoke[data-layer='2'] {
+  opacity: 0.28;
+  animation-duration: 38s;
+  animation-direction: alternate-reverse;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 50% at 100% 110%, color-mix(in srgb, var(--faction-primary) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse at 50% 30%, transparent 30%, rgba(0, 0, 0, 0.72)),
+    linear-gradient(180deg, rgba(8, 7, 6, 0.36), rgba(8, 7, 6, 0.78));
+}
+
+.embers span {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  background: #ffb35a;
+  box-shadow: 0 0 10px 2px rgba(255, 150, 60, 0.6);
+  opacity: 0;
+  animation: ember linear infinite;
+}
+
+/* ---- Press sparks ---- */
+.burst {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.burst::before {
+  content: '';
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  margin: -28px;
+  border: 2px solid var(--gold-bright);
+  border-radius: 50%;
+  animation: shock 480ms var(--ease-out) both;
+}
+
+.burst i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: #ffe2a3;
+  box-shadow: 0 0 8px #ffb35a;
+  animation: spark 600ms var(--ease-out) both;
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    scale: 1.08;
+  }
+}
+
+@keyframes sun {
+  from {
+    opacity: 0.75;
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  42% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.68;
+  }
+  56% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-7%, 2%, 0);
+  }
+  to {
+    transform: translate3d(8%, -5%, 0);
+  }
+}
+
+@keyframes ember {
+  8% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), -105vh, 0);
+  }
+}
+
+@keyframes shock {
+  from {
+    opacity: 0.8;
+    transform: scale(0.1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes spark {
+  to {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.2);
+  }
+}
+
+@media (max-width: 760px) {
+  .smoke[data-layer='2'] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .embers,
+  .smoke {
+    display: none;
+  }
+}

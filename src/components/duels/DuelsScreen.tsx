@@ -2,17 +2,18 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, EmptyState, FactionBadge, MedalGrid, PageHeader, PlayerName, RankBadge, frontierStyles as f } from '@/components/frontier/ui';
+import { Avatar, FactionBadge, MedalGrid, PageHeader, RankBadge, Tabs, tabPanelProps, frontierStyles as f, type TabDef } from '@/components/frontier/ui';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { CheckIcon, ClockIcon, PosterIcon, RevolverIcon } from '@/components/ui/Icons';
+import { CheckIcon, PosterIcon, RevolverIcon } from '@/components/ui/Icons';
 import { Spinner } from '@/components/ui/Spinner';
-import { COUNTY_TAX, DUEL_TIERS, DUEL_TIMING, REMATCH_COOLDOWN_MS, RANK_LABEL, duelMath, tierById, type DuelTierId } from '@/lib/frontier/config';
+import { COUNTY_TAX, DUEL_TIERS, DUEL_TIMING, MEDALS, REMATCH_COOLDOWN_MS, duelMath, tierById, type DuelTierId } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatAgo, formatShortDuration, randomBetween, useNow } from '@/lib/frontier/hooks';
 import { playerById, type MockPlayer } from '@/lib/frontier/mock';
 import { formatCredits } from '@/lib/format';
 import { DuelResult } from './DuelResult';
+import { DuelArena, FaceOff, StreetLineup } from './FaceOff';
 import { QuickDraw, type SeriesResult } from './QuickDraw';
 import { AntiRiggingRules } from './Rules';
 import styles from './Duels.module.css';
@@ -158,10 +159,14 @@ const hashOpponent = () => {
   return match ? match[1] : null;
 };
 
+type RecordTab = 'history' | 'medals' | 'rules';
+
 export function DuelsScreen() {
-  const { me, players, acBalance, state, recordDuel, startCooldown } = useFrontier();
+  const { players, state, medalProgress, recordDuel, startCooldown } = useFrontier();
   const now = useNow(1000);
   const [tierId, setTierId] = useState<DuelTierId>('street');
+  const [picked, setPicked] = useState<string | null>(hashOpponent);
+  const [tab, setTab] = useState<RecordTab>('history');
   const [challenge, setChallenge] = useState<string | null>(hashOpponent);
   const [duel, setDuel] = useState<{ opponentId: string; tierId: DuelTierId } | null>(null);
   const [result, setResult] = useState<{ opponentId: string; tierId: DuelTierId; result: SeriesResult } | null>(null);
@@ -171,6 +176,15 @@ export function DuelsScreen() {
   const cooldownOf = (id: string) => state.cooldowns[id] ?? 0;
   const activeCooldowns = now ? Object.entries(state.cooldowns).filter(([id, until]) => until > now && players.some((p) => p.id === id)) : [];
   const challengePlayer = challenge ? playerById(challenge) : null;
+  // Until the player picks someone, face the first outlaw who can take this stake.
+  const isFree = (id: string) => now === null || cooldownOf(id) <= now;
+  const opponent =
+    available.find((p) => p.id === picked) ?? available.find((p) => p.acBalance >= tier.stake && isFree(p.id)) ?? available[0] ?? null;
+  const tabs: TabDef<RecordTab>[] = [
+    { id: 'history', label: 'Recent duels', count: state.duels.length },
+    { id: 'medals', label: 'Combat medals', count: MEDALS.filter((m) => medalProgress[m.id] >= m.goal).length },
+    { id: 'rules', label: 'Duel rules' },
+  ];
 
   const finish = (opponentId: string, id: DuelTierId, series: SeriesResult) => {
     const { stake, payout } = duelMath(tierById(id).stake);
@@ -193,164 +207,49 @@ export function DuelsScreen() {
         }
       />
 
-      <dl className={f.stats}>
-        <div className={f.stat}>
-          <dt>Your rank</dt>
-          <dd>{RANK_LABEL[me.rank]}</dd>
-        </div>
-        <div className={f.stat}>
-          <dt>Alpha Credits</dt>
-          <dd>{formatCredits(acBalance)}</dd>
-        </div>
-        <div className={f.stat}>
-          <dt>Win streak</dt>
-          <dd>{state.streak}</dd>
-        </div>
-        <div className={f.stat}>
-          <dt>Invitation</dt>
-          <dd className={styles.statSmall}>{challengePlayer ? `Calling out ${challengePlayer.username}` : duel ? 'In a duel' : 'None open'}</dd>
-        </div>
-        <div className={f.stat}>
-          <dt>Cooldowns</dt>
-          <dd className={styles.statSmall}>{activeCooldowns.length ? `${activeCooldowns.length} active` : 'None'}</dd>
-        </div>
-      </dl>
+      <DuelArena>
+        <FaceOff opponent={opponent} tierId={tierId} onTier={setTierId} onChallenge={() => opponent && setChallenge(opponent.id)} now={now} />
+        <StreetLineup players={available} selectedId={opponent?.id ?? null} stake={tier.stake} onSelect={setPicked} now={now} />
+      </DuelArena>
 
-      <section aria-labelledby="tiers-title" className={f.stack}>
-        <h2 id="tiers-title" className={f.panelTitle}>
-          Choose your wager
-        </h2>
-        <div className={styles.tiers} role="radiogroup" aria-labelledby="tiers-title">
-          {DUEL_TIERS.map((t) => {
-            const math = duelMath(t.stake);
-            const affordable = acBalance >= t.stake;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={t.id === tierId}
-                className={styles.tier}
-                data-tier={t.id}
-                onClick={() => setTierId(t.id)}
-              >
-                <span className={styles.tierName}>{t.name}</span>
-                <span className={styles.tierBlurb}>{t.blurb}</span>
-                <dl className={styles.tierMath}>
-                  <div>
-                    <dt>Stake / player</dt>
-                    <dd>{formatCredits(t.stake)} AC</dd>
-                  </div>
-                  <div>
-                    <dt>Gross pot</dt>
-                    <dd>{formatCredits(math.pot)} AC</dd>
-                  </div>
-                  <div>
-                    <dt>County Tax</dt>
-                    <dd>−{formatCredits(math.tax)}</dd>
-                  </div>
-                  <div data-tone="gold">
-                    <dt>Winner gets</dt>
-                    <dd>{formatCredits(math.payout)} AC</dd>
-                  </div>
-                </dl>
-                <span className={styles.tierFoot} data-ok={affordable}>
-                  {affordable ? 'You can cover this stake' : `You need ${formatCredits(t.stake - acBalance)} more AC`}
+      <section aria-label="Your duel record" data-rise>
+        <Tabs tabs={tabs} value={tab} onChange={setTab} label="Duel record" idBase="duels" />
+        <div {...tabPanelProps('duels', tab)}>
+          {tab === 'history' ? (
+            <section data-lit className={f.panel} aria-label="Recent duels">
+              <div className={f.row}>
+                <span className={`${f.chip} ${f.chipGold}`}>Win streak: {state.streak}</span>
+                <span className={f.chip}>
+                  {activeCooldowns.length ? `${activeCooldowns.length} rematch ${activeCooldowns.length === 1 ? 'cooldown' : 'cooldowns'} running` : 'No rematch cooldowns'}
                 </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <div className={f.split}>
-        <section className={f.panel} aria-labelledby="available-title">
-          <div className={f.panelHead}>
-            <h2 id="available-title" className={f.panelTitle}>
-              Outlaws on the street
-            </h2>
-            <span className={f.chip}>
-              {tier.name} · {formatCredits(tier.stake)} AC
-            </span>
-          </div>
-          {available.length ? (
-            <ul className={styles.opponents}>
-              {available.map((player) => {
-                const until = cooldownOf(player.id);
-                const cooling = now !== null && until > now;
-                const covers = player.acBalance >= tier.stake;
-                return (
-                  <li key={player.id} data-faction={player.faction}>
-                    <Avatar slug={player.characterSlug} faction={player.faction} name={player.username} size={40} />
-                    <div className={styles.opponentInfo}>
-                      <PlayerName name={player.username} verified={player.verified} yellowBellyUntil={state.yellowBelly[player.id]} now={now} />
-                      <span className={styles.opponentMeta}>
-                        <FactionBadge faction={player.faction} compact />
-                        <RankBadge rank={player.rank} />
-                        <span className={f.fine}>{formatCredits(player.acBalance)} AC</span>
-                      </span>
-                    </div>
-                    {cooling && now !== null ? (
-                      <span className={styles.cooldown}>
-                        <ClockIcon size={14} /> {formatShortDuration(until - now)}
-                      </span>
-                    ) : (
-                      <Button
-                        variant={covers && acBalance >= tier.stake ? 'primary' : 'secondary'}
-                        disabled={!covers || acBalance < tier.stake}
-                        onClick={() => setChallenge(player.id)}
-                        aria-label={`Challenge ${player.username}`}
-                        title={!covers ? `${player.username} cannot cover ${formatCredits(tier.stake)} AC` : undefined}
-                      >
-                        {covers ? 'Challenge' : "Can't cover"}
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <EmptyState title="The street is empty" message="Nobody is online right now. Check back after supper." />
-          )}
-        </section>
-
-        <div className={f.stack}>
-          <section className={f.panel} aria-labelledby="history-title">
-            <h2 id="history-title" className={f.panelSubtitle}>
-              Recent duels
-            </h2>
-            {state.duels.length ? (
-              <ul className={styles.history}>
-                {state.duels.slice(0, 8).map((d) => {
-                  const opponent = playerById(d.opponentId);
-                  return (
-                    <li key={d.id} data-won={d.won}>
-                      <span className={styles.historyMark}>{d.won ? 'W' : 'L'}</span>
-                      <span className={styles.historyBody}>
-                        <strong>{opponent?.username ?? 'Unknown'}</strong>
-                        <span className={f.fine}>
-                          {tierById(d.tier).name}
-                          {d.kind !== 'duel' ? ` · ${d.kind === 'revenge' ? 'Revenge' : 'Bounty'}` : ''} · {now ? formatAgo(now - d.at) : ''}
+              </div>
+              {state.duels.length ? (
+                <ul className={styles.history}>
+                  {state.duels.slice(0, 8).map((d) => {
+                    const rival = playerById(d.opponentId);
+                    return (
+                      <li key={d.id} data-won={d.won}>
+                        <span className={styles.historyMark}>{d.won ? 'W' : 'L'}</span>
+                        <span className={styles.historyBody}>
+                          <strong>{rival?.username ?? 'Unknown'}</strong>
+                          <span className={f.fine}>
+                            {tierById(d.tier).name}
+                            {d.kind !== 'duel' ? ` · ${d.kind === 'revenge' ? 'Revenge' : 'Bounty'}` : ''} · {now ? formatAgo(now - d.at) : ''}
+                          </span>
                         </span>
-                      </span>
-                      <span className={f.number}>{d.score}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className={f.fine}>No duels yet.</p>
-            )}
-          </section>
-          <AntiRiggingRules />
+                        <span className={f.number}>{d.score}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className={f.fine}>No duels yet.</p>
+              )}
+            </section>
+          ) : null}
+          {tab === 'medals' ? <MedalGrid /> : null}
+          {tab === 'rules' ? <AntiRiggingRules /> : null}
         </div>
-      </div>
-
-      <section className={f.stack} aria-labelledby="medals-title">
-        <h2 id="medals-title" className={f.panelTitle}>
-          Combat medals
-        </h2>
-        <MedalGrid />
       </section>
 
       {challengePlayer ? (

@@ -219,7 +219,7 @@ function FactionRoster({ theme, roster, mine, equipped }: { theme: FactionTheme;
   const { characters } = useFrontier();
   const faction = characters?.factions.find((item) => themeFromSlug(item.slug) === theme);
   return (
-    <article className={styles.factionCard} data-faction={theme} data-mine={mine} aria-labelledby={`faction-${theme}`}>
+    <article data-tilt="8" className={styles.factionCard} data-faction={theme} data-mine={mine} aria-labelledby={`faction-${theme}`}>
       <div className={styles.factionCover} aria-hidden="true">
         {faction?.cover ? <img src={faction.cover.src} alt="" width={faction.cover.width} height={faction.cover.height} loading="lazy" /> : null}
       </div>
@@ -274,7 +274,7 @@ export function Allegiance() {
         You swore allegiance at signup, and that choice decides which avatars you can equip. Factions cannot be swapped from this page; the only
         way out is a Syndicate Pardon.
       </p>
-      <div className={f.grid3}>
+      <div className={f.grid3} data-deal>
         {FACTION_ORDER.map((theme) => (
           <FactionRoster
             key={theme}
@@ -286,7 +286,7 @@ export function Allegiance() {
         ))}
       </div>
 
-      <section className={`${f.panel} ${styles.pardonPanel}`} aria-labelledby="pardon-title">
+      <section data-lit className={`${f.panel} ${styles.pardonPanel}`} aria-labelledby="pardon-title">
         <div className={f.stackSm}>
           <p className={f.eyebrow}>Faction switching</p>
           <h3 id="pardon-title" className={f.panelTitle}>

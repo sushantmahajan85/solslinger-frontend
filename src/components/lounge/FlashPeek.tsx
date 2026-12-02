@@ -52,6 +52,7 @@ export function FlashPeek({ playerId, onDone }: { playerId: string; onDone: () =
         if (event.target === ref.current) done.current();
       }}
     >
+      <div className={styles.peekHalo} data-faction={player.faction} aria-hidden="true" />
       <div className={styles.peekCard} data-faction={player.faction} data-fading={fading}>
         <div className={styles.peekImage}>
           {character ? <img src={character.portrait.src} alt={`${player.username}'s public teaser`} width={character.portrait.width} height={character.portrait.height} /> : null}

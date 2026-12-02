@@ -11,8 +11,8 @@ import { CounterTab } from './CounterTab';
 import { LedgerTab } from './LedgerTab';
 import { ProofTab } from './ProofTab';
 import { ReceiptsTab } from './ReceiptsTab';
-import { Sidebar } from './Sidebar';
 import { useBankData } from './useBankData';
+import { VaultEntrance, VaultHero, useVaultDoor } from './Vault';
 import styles from './Bank.module.css';
 
 const TABS = [
@@ -35,6 +35,7 @@ export function BankScreen() {
   const refresh = useCallback(async () => {
     await Promise.all([refreshLedger(), refreshBank()]);
   }, [refreshLedger, refreshBank]);
+  const door = useVaultDoor(Boolean(data));
   const walletAddress = profile?.walletAddress;
 
   // Finish any payment that was signed but never acknowledged (closed tab, dropped connection).
@@ -61,19 +62,19 @@ export function BankScreen() {
 
   return (
     <div className={styles.shell} data-faction={profile?.faction?.themeKey}>
-      <div className={styles.layout} data-waiting={!data || undefined}>
-        {data ? <Sidebar data={data} token={token} refresh={refresh} /> : null}
+      <div className={styles.layout}>
+        {data && door.inside ? <VaultHero data={data} token={token} refresh={refresh} /> : null}
 
         <div className={styles.main}>
           {/* The shell header names the place; keep a page heading for screen readers. */}
           <h1 className="visually-hidden">The Bank</h1>
 
-          {!data ? (
-            error ? (
+          {!data && error ? (
+            <div className={styles.message}>
               <StatePanel tone="error" title="The Bank is unreachable" message={error} onRetry={() => void refresh()} />
-            ) : (
-              <StatePanel tone="loading" title="Opening your ledger" />
-            )
+            </div>
+          ) : !data || !door.inside ? (
+            <VaultEntrance open={Boolean(data)} onSkip={door.enter} />
           ) : (
             <>
               <div className={styles.tabsRow}>

@@ -9,6 +9,7 @@ import { playerById } from '@/lib/frontier/mock';
 import { BlockList } from './BlockList';
 import { Directory } from './Directory';
 import { DrinkDialog } from './DrinkDialog';
+import { DrinkService, type DrinkServiceRequest } from './DrinkService';
 import { FlashPeek } from './FlashPeek';
 import { LiveLounge, LoungeSidebar } from './LiveLounge';
 import { PlayerSheet } from './PlayerSheet';
@@ -26,6 +27,8 @@ export interface LoungeActions {
   buyDrink: (id: string) => void;
   block: (id: string) => void;
   viewCanvas: (id: string) => void;
+  /** Plays the waitress bringing a drink over. */
+  serve: (request: DrinkServiceRequest) => void;
 }
 
 function LoungeInner() {
@@ -38,6 +41,7 @@ function LoungeInner() {
   const [drinkId, setDrinkId] = useState<string | null>(null);
   const [blockId, setBlockId] = useState<string | null>(null);
   const [canvasFor, setCanvasFor] = useState<string | 'me'>('me');
+  const [service, setService] = useState<DrinkServiceRequest | null>(null);
   const [barOpen, setBarOpen] = useState(false);
   const [menuBox, setMenuBox] = useState<{ top: number; right: number } | null>(null);
   const barTriggerRef = useRef<HTMLButtonElement>(null);
@@ -104,6 +108,7 @@ function LoungeInner() {
       setCanvasFor(id);
       setTab('canvas');
     },
+    serve: setService,
   };
 
   const incoming = invites.filter((i) => i.direction === 'in' && inviteStatus(i) === 'pending').length;
@@ -181,7 +186,17 @@ function LoungeInner() {
 
       <PlayerSheet playerId={sheetId} onClose={() => setSheetId(null)} actions={actions} />
       {peekId ? <FlashPeek playerId={peekId} onDone={() => setPeekId(null)} /> : null}
-      {drinkId ? <DrinkDialog playerId={drinkId} onClose={() => setDrinkId(null)} onSent={() => setTab('rooms')} /> : null}
+      {drinkId ? (
+        <DrinkDialog
+          playerId={drinkId}
+          onClose={() => setDrinkId(null)}
+          onSent={() => {
+            setTab('rooms');
+            setService({ playerId: drinkId, direction: 'out' });
+          }}
+        />
+      ) : null}
+      {service ? <DrinkService request={service} onDone={() => setService(null)} /> : null}
       <ConfirmDialog
         open={Boolean(blockTarget)}
         eyebrow="Block list"
