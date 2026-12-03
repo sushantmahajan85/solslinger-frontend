@@ -29,6 +29,7 @@ export function PayDialog({
   refresh,
   onSettled,
   context,
+  params,
 }: {
   action: PayAction;
   catalog: PaymentCatalog;
@@ -37,6 +38,8 @@ export function PayDialog({
   refresh: () => Promise<void>;
   onSettled?: (payment: Payment) => void;
   context?: React.ReactNode;
+  /** What the purchase is for (e.g. the pardon target); checked by the server. */
+  params?: Record<string, string>;
 }) {
   const wallet = useWallet();
   const [stage, setStage] = useState<Stage>('review');
@@ -53,7 +56,7 @@ export function PayDialog({
       let current = signed;
       if (!current) {
         setStage('signing');
-        const { payment } = await api.createPayment(token, action.id);
+        const { payment } = await api.createPayment(token, action.id, params);
         const signature = await signPayment(payment, wallet, catalog.token.decimals);
         current = { paymentId: payment.id, signature };
         setSigned(current);

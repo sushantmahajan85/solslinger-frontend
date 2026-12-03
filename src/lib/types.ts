@@ -122,6 +122,34 @@ export interface DemoCounts {
   auditRows: number;
 }
 
+/** Module 3: rank on both paths, Posse Pass, renown and pardon status (GET /me/progression). */
+export interface Progression {
+  rank: Rank;
+  paths: {
+    lifetimeAc: { value: number; rank: Rank; thresholds: Record<Rank, number> };
+    /** null when the $SLINGER balance cannot be read. */
+    slingerUsd: { value: number | null; held: string | null; rank: Rank | null; thresholds: Record<Rank, number> };
+  };
+  pass: { owned: boolean; grantedAt: string | null };
+  renown: number;
+  pardon: { cooldownDays: number; lastSwitchedAt: string | null; availableAt: string | null };
+}
+
+export interface IntelPlayer {
+  username: string | null;
+  renown: number;
+  rank: Rank;
+  verified: boolean;
+  faction: Faction | null;
+  character: Character | null;
+}
+
+/** Intel Archive: rival factions with their characters, and the most notorious rival players. */
+export interface Intel {
+  factions: (Faction & { characters: Character[] })[];
+  mostWanted: IntelPlayer[];
+}
+
 export interface Profile {
   walletAddress: string;
   username: string | null;

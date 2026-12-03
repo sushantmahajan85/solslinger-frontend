@@ -2,20 +2,23 @@
 
 /* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
 
-import { useState } from 'react';
-import { EmptyState, FactionBadge, frontierStyles as f } from '@/components/frontier/ui';
+import { useEffect, useState } from 'react';
+import { Avatar, EmptyState, FactionBadge, RankBadge, VerifiedBadge, frontierStyles as f } from '@/components/frontier/ui';
 import { Dialog } from '@/components/ui/Dialog';
 import { SearchIcon } from '@/components/ui/Icons';
 import { FACTION_ORDER, FACTION_SHORT, themeFromSlug } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { PLAYERS } from '@/lib/frontier/mock';
-import type { Character, FactionTheme } from '@/lib/types';
+import { api } from '@/lib/api';
+import { formatCredits } from '@/lib/format';
+import type { Character, FactionTheme, Intel, IntelPlayer } from '@/lib/types';
 import styles from './Profile.module.css';
 
-/** Notoriety 1–5: how many outlaws ride under this face, weighted by their rank. */
-function notoriety(slug: string) {
-  const riders = PLAYERS.filter((p) => p.characterSlug === slug);
-  const weight = riders.reduce((sum, p) => sum + ['GREENHORN', 'DRIFTER', 'OUTLAW', 'GUNSLINGER', 'LEGEND'].indexOf(p.rank) + 1, 0);
+const RANK_WEIGHT = ['GREENHORN', 'DRIFTER', 'OUTLAW', 'GUNSLINGER', 'LEGEND'];
+
+/** Notoriety 1–5: how many of the Most Wanted ride under this face, weighted by their rank. */
+function notoriety(slug: string, wanted: IntelPlayer[]) {
+  const riders = wanted.filter((p) => p.character?.slug === slug);
+  const weight = riders.reduce((sum, p) => sum + RANK_WEIGHT.indexOf(p.rank) + 1, 0);
   return Math.max(1, Math.min(5, Math.round(weight / 2)));
 }
 
@@ -30,15 +33,41 @@ function Stars({ value }: { value: number }) {
 }
 
 export function IntelArchive() {
-  const { me, characters } = useFrontier();
+  const { me, token } = useFrontier();
+  const [intel, setIntel] = useState<Intel | null>(null);
+  const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<FactionTheme | 'all'>('all');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<Character | null>(null);
 
-  if (!characters) return <EmptyState title="Opening the archive…" message="Fetching the dossiers." />;
+  // Reloads when the faction changes (after a pardon the rivals are different).
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .intel(token)
+      .then((next) => {
+        if (!cancelled) setIntel(next);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, me.faction]);
 
+  if (!intel) {
+    return failed ? (
+      <EmptyState title="The archive is shut" message="The dossiers could not be fetched. Try again in a moment." />
+    ) : (
+      <EmptyState title="Opening the archive…" message="Fetching the dossiers." />
+    );
+  }
+
+  const wanted = intel.mostWanted;
   const enemyFactions = FACTION_ORDER.filter((t) => t !== me.faction);
-  const enemies = characters.characters.filter((c) => c.faction && themeFromSlug(c.faction.slug) !== me.faction);
+  // The server sends only rival factions, so nothing here can be the player's own.
+  const enemies = intel.factions.flatMap((faction) => faction.characters);
   const shown = enemies.filter((c) => {
     const theme = themeFromSlug(c.faction?.slug ?? '');
     const matchesFaction = filter === 'all' || theme === filter;
@@ -74,6 +103,36 @@ export function IntelArchive() {
         </div>
       </div>
 
+      {wanted.length ? (
+        <section className={`${f.panel} ${f.stackSm}`} aria-labelledby="most-wanted-title">
+          <p className={f.eyebrow}>Ranked by renown</p>
+          <h3 id="most-wanted-title" className={f.panelTitle}>
+            Most Wanted
+          </h3>
+          <ol className={f.stackSm}>
+            {wanted.map((player, index) => {
+              const theme = themeFromSlug(player.faction?.slug ?? '');
+              const name = player.username ?? 'Unnamed drifter';
+              return (
+                <li key={`${name}-${index}`} className={f.spread} data-faction={theme}>
+                  <span className={f.row}>
+                    <strong>#{index + 1}</strong>
+                    <Avatar slug={player.character?.slug ?? ''} faction={theme} name={name} size={32} />
+                    <span>{name}</span>
+                    {player.verified ? <VerifiedBadge label={false} /> : null}
+                  </span>
+                  <span className={f.row}>
+                    <RankBadge rank={player.rank} />
+                    <FactionBadge faction={theme} compact />
+                    <span className={f.fine}>{formatCredits(player.renown)} renown</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null}
+
       {shown.length ? (
         <ul className={styles.archiveGrid} data-deal>
           {shown.map((character) => {
@@ -90,7 +149,7 @@ export function IntelArchive() {
                   <span className={styles.wantedAlias}>“{character.title}”</span>
                   <span className={styles.wantedMeta}>
                     <FactionBadge faction={theme} />
-                    <Stars value={notoriety(character.slug)} />
+                    <Stars value={notoriety(character.slug, wanted)} />
                   </span>
                   <span className={styles.wantedBio}>{character.lore}</span>
                 </button>
@@ -115,7 +174,7 @@ export function IntelArchive() {
               <p className={styles.wantedAlias}>“{open.title}”</p>
               <div className={f.row}>
                 <FactionBadge faction={themeFromSlug(open.faction?.slug ?? '')} />
-                <Stars value={notoriety(open.slug)} />
+                <Stars value={notoriety(open.slug, wanted)} />
               </div>
               <p className={f.muted}>{open.lore}</p>
               {open.background ? <p className={f.muted}>{open.background}</p> : null}

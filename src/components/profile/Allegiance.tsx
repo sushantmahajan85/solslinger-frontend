@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/Field';
 import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, LockIcon } from '@/components/ui/Icons';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
-import { FACTION_NAME, FACTION_ORDER, PARDON, TIME, themeFromSlug } from '@/lib/frontier/config';
+import { FACTION_NAME, FACTION_ORDER, FACTION_SLUG, PARDON, themeFromSlug } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatUsd } from '@/lib/format';
 import type { Character, FactionTheme } from '@/lib/types';
@@ -27,7 +27,7 @@ const PARDON_TERMS = [
 ];
 
 function PardonDialog({ onClose }: { onClose: () => void }) {
-  const { me, characters, priceOf, pay, recordPardon } = useFrontier();
+  const { me, characters, priceOf, pay } = useFrontier();
   const toast = useToast();
   const [step, setStep] = useState(0);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -42,13 +42,14 @@ function PardonDialog({ onClose }: { onClose: () => void }) {
   const confirm = () => {
     if (!target || !chosen) return;
     pay('SYNDICATE_PARDON', {
+      // The server checks the target and the 90-day cooldown, and makes the switch when the payment settles.
+      params: { faction: FACTION_SLUG[target], character: chosen.slug },
       context: (
         <p className={f.note}>
           {FACTION_NAME[me.faction]} → <strong>{FACTION_NAME[target]}</strong>, riding as <strong>{chosen.name}</strong>.
         </p>
       ),
       onSettled: () => {
-        recordPardon(target, chosen.slug);
         toast.show({
           tone: 'success',
           eyebrow: 'Syndicate Pardon',
@@ -208,7 +209,6 @@ function PardonDialog({ onClose }: { onClose: () => void }) {
               </span>
             </li>
           </ul>
-          <p className={f.prototype}>Prototype: the switch is recorded on this device. The server-side switch ships with a later module.</p>
         </div>
       ) : null}
     </Dialog>
@@ -257,12 +257,13 @@ function FactionRoster({ theme, roster, mine, equipped }: { theme: FactionTheme;
 }
 
 export function Allegiance() {
-  const { me, characters, state } = useFrontier();
+  const { me, characters, progression } = useFrontier();
   const [pardonOpen, setPardonOpen] = useState(false);
-  const lockedUntil = state.pardon ? state.pardon.at + PARDON.lockDays * TIME.DAY : null;
-  // Rendered only on the client (the Frontier layout waits for the session), so reading the clock is safe.
-  const [openedAt] = useState(() => Date.now());
-  const locked = lockedUntil !== null && lockedUntil > openedAt;
+  // The server says when the next pardon is allowed (null: now).
+  const lockedUntil = progression?.pardon.availableAt ?? null;
+  const lastSwitched = progression?.pardon.lastSwitchedAt ?? null;
+  const locked = lockedUntil !== null;
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   if (!characters) {
     return <EmptyState title="Unrolling the faction charter…" message="Loading factions and avatars from the Territories." />;
@@ -308,8 +309,8 @@ export function Allegiance() {
                 <LockIcon size={12} /> Locked
               </span>
               <p className={f.muted}>
-                You switched from {FACTION_NAME[state.pardon!.from]} to {FACTION_NAME[state.pardon!.to]}. Next pardon available{' '}
-                {new Date(lockedUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.
+                {lastSwitched ? `You joined ${FACTION_NAME[me.faction]} on ${fmtDate(lastSwitched)}. ` : ''}
+                Next pardon available {fmtDate(lockedUntil)}.
               </p>
             </>
           ) : (

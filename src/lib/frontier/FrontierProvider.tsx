@@ -5,8 +5,8 @@ import { PayDialog, type PayAction } from '@/components/bank/PayDialog';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { formatCredits } from '@/lib/format';
-import { fetchTokenBalance } from '@/lib/slingerPay';
-import type { Character, FactionTheme, PaidActionId, Payment, PaymentCatalog, Profile, Rank, WalletSummary } from '@/lib/types';
+import { useSession } from '@/lib/session';
+import type { Character, FactionTheme, PaidActionId, Payment, PaymentCatalog, Profile, Progression, Rank, WalletSummary } from '@/lib/types';
 import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
 import { higherRank, pathProgress, readJson, useCharacterCatalog, utcDayKey, writeJson, type CharacterCatalog } from './hooks';
 import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
@@ -51,7 +51,7 @@ interface PrototypeState {
   yellowBelly: Record<string, number>;
   bloodDebts: BloodDebt[];
   duels: DuelRecord[];
-  posseLocal: boolean;
+  /** Unused since Module 3 (the server records pardons); kept so older saved state still loads. */
   pardon: { from: FactionTheme; to: FactionTheme; characterSlug: string; at: number } | null;
 }
 
@@ -81,7 +81,6 @@ const freshState = (now: number): PrototypeState => ({
     },
   ],
   duels: DUEL_HISTORY.map((d) => ({ ...d, at: now - d.minutesAgo * TIME.MINUTE, kind: 'duel' as const })),
-  posseLocal: false,
   pardon: null,
 });
 
@@ -112,6 +111,8 @@ export interface Me {
 interface PayOptions {
   /** Shown at the top of the shared payment dialog. */
   context?: React.ReactNode;
+  /** What the purchase is for (e.g. the pardon target); checked by the server. */
+  params?: Record<string, string>;
   onSettled?: (payment: Payment) => void;
 }
 
@@ -124,7 +125,10 @@ interface FrontierValue {
   summary: WalletSummary | null;
   paymentCatalog: PaymentCatalog | null;
   payments: Payment[];
-  /** USD value of the $SLINGER held, or null when it cannot be read (sandbox mode, RPC down). */
+  /** Module 3 state from the server: rank, Posse Pass, renown and pardon status. */
+  progression: Progression | null;
+  refreshProgression: () => Promise<void>;
+  /** USD value of the $SLINGER held, or null when it cannot be read (no token configured, RPC down). */
   slingerUsd: number | null;
   slingerHeld: string | null;
   refreshBank: () => Promise<void>;
@@ -152,7 +156,6 @@ interface FrontierValue {
   addBloodDebt: (hunterId: string, bounty: number) => void;
   updateBloodDebt: (id: string, patch: Partial<BloodDebt>) => void;
   markYellowBelly: (playerId: string) => void;
-  recordPardon: (to: FactionTheme, characterSlug: string) => void;
   medalProgress: Record<MedalId, number>;
 }
 
@@ -161,15 +164,37 @@ const FrontierContext = createContext<FrontierValue | null>(null);
 /** Mounted once the player is signed in, inside the Frontier layout (keyed by wallet). */
 export function FrontierProvider({ profile, token, children }: { profile: Profile; token: string; children: React.ReactNode }) {
   const toast = useToast();
+  const { setProfile } = useSession();
   const { catalog: characters } = useCharacterCatalog();
   const [state, setState] = useState<PrototypeState>(() => loadState(profile.walletAddress));
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [paymentCatalog, setPaymentCatalog] = useState<PaymentCatalog | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [slingerHeld, setSlingerHeld] = useState<string | null>(null);
+  const [progression, setProgression] = useState<Progression | null>(null);
   const [paying, setPaying] = useState<({ action: PayAction } & PayOptions) | null>(null);
 
   useEffect(() => writeJson(`solslinger.frontier.${profile.walletAddress}`, state), [state, profile.walletAddress]);
+
+  const refreshProgression = useCallback(async () => {
+    try {
+      setProgression(await api.progression(token));
+    } catch {
+      // Keeps the last known values; the next refresh tries again.
+    }
+  }, [token]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .progression(token)
+      .then((next) => {
+        if (!cancelled) setProgression(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   const refreshBank = useCallback(async () => {
     const [nextSummary, nextCatalog, nextPayments] = await Promise.allSettled([
@@ -195,44 +220,32 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     };
   }, [token]);
 
-  // $SLINGER held, read straight from devnet; sandbox mode holds no tokens.
-  const mint = paymentCatalog?.mode === 'devnet' ? paymentCatalog.token.mint : null;
-  const decimals = paymentCatalog?.token.decimals ?? 0;
-  useEffect(() => {
-    if (!mint) return;
-    let cancelled = false;
-    fetchTokenBalance(profile.walletAddress, mint, decimals)
-      .then((held) => {
-        if (!cancelled) setSlingerHeld(held);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [mint, decimals, profile.walletAddress, payments.length]);
-
-  const slingerUsd = slingerHeld !== null && paymentCatalog ? Number(slingerHeld) * paymentCatalog.priceUsd : null;
+  // The server reads the real $SLINGER balance and values it at the sandbox price.
+  const slingerHeld = progression?.paths.slingerUsd.held ?? null;
+  const slingerUsd = progression?.paths.slingerUsd.value ?? null;
   const posseOwned =
-    state.posseLocal || payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED');
+    progression?.pass.owned ?? payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED');
 
   const characterBySlug = useCallback((slug: string) => characters?.bySlug.get(slug) ?? null, [characters]);
 
-  const lifetimeAc = (summary?.wallet.lifetimeEarned ?? 0) + state.acEarned;
+  const lifetimeAc = (progression?.paths.lifetimeAc.value ?? summary?.wallet.lifetimeEarned ?? 0) + state.acEarned;
   const me = useMemo<Me>(() => {
-    const faction = state.pardon?.to ?? profile.faction?.themeKey ?? 'outlaws';
-    const characterSlug = state.pardon?.characterSlug ?? profile.character?.slug ?? '';
-    const rank = higherRank(pathProgress('credits', lifetimeAc).rank, pathProgress('wallet', slingerUsd ?? 0).rank);
+    const faction = profile.faction?.themeKey ?? 'outlaws';
+    const characterSlug = profile.character?.slug ?? '';
+    // The server's rank never drops; until it loads, work it out from the same thresholds.
+    const rank =
+      progression?.rank ?? higherRank(pathProgress('credits', lifetimeAc).rank, pathProgress('wallet', slingerUsd ?? 0).rank);
     return {
       id: 'me',
       username: profile.username ?? 'Unnamed drifter',
       walletAddress: profile.walletAddress,
       faction,
       characterSlug,
-      character: characters?.bySlug.get(characterSlug) ?? (state.pardon ? null : profile.character),
+      character: characters?.bySlug.get(characterSlug) ?? profile.character,
       rank,
       verified: posseOwned,
     };
-  }, [state.pardon, profile, lifetimeAc, slingerUsd, characters, posseOwned]);
+  }, [profile, progression, lifetimeAc, slingerUsd, characters, posseOwned]);
 
   const priceOf = useCallback(
     (id: PaidActionId) => {
@@ -283,6 +296,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
       summary,
       paymentCatalog,
       payments,
+      progression,
+      refreshProgression,
       slingerUsd,
       slingerHeld,
       refreshBank,
@@ -343,8 +358,6 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         })),
       markYellowBelly: (playerId) =>
         update((s) => ({ yellowBelly: { ...s.yellowBelly, [playerId]: Date.now() + BOUNTY.yellowBellyMs } })),
-      recordPardon: (to, characterSlug) =>
-        update(() => ({ pardon: { from: me.faction, to, characterSlug, at: Date.now() } })),
       medalProgress: {
         'cold-cocked': Math.min(state.streak, MEDALS[0].goal),
         untouchable: Math.min(state.standYourGround, MEDALS[1].goal),
@@ -361,6 +374,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     summary,
     paymentCatalog,
     payments,
+    progression,
+    refreshProgression,
     slingerUsd,
     slingerHeld,
     refreshBank,
@@ -384,9 +399,17 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
           catalog={paymentCatalog}
           token={token}
           refresh={refreshBank}
+          params={paying.params}
           onClose={() => setPaying(null)}
           onSettled={(payment) => {
-            if (payment.action === 'POSSE_PASS') update(() => ({ posseLocal: true }));
+            void refreshProgression();
+            // A pardon changes faction and character: reload the passport so the whole app follows.
+            if (payment.action === 'SYNDICATE_PARDON') {
+              void api
+                .me(token)
+                .then(({ profile: next }) => setProfile(next))
+                .catch(() => undefined);
+            }
             paying.onSettled?.(payment);
           }}
           context={
@@ -395,11 +418,11 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
               <p className={styles.payBalance}>
                 <span>Your wallet</span>
                 <strong>
-                  {paymentCatalog.mode === 'devnet'
-                    ? slingerHeld !== null
-                      ? `${slingerHeld} ${paymentCatalog.token.symbol}`
-                      : 'Reading balance…'
-                    : 'Sandbox: no tokens move'}
+                  {slingerHeld !== null
+                    ? `${slingerHeld} ${paymentCatalog.token.symbol}`
+                    : paymentCatalog.mode === 'devnet'
+                      ? 'Reading balance…'
+                      : 'Simulated: no tokens move'}
                 </strong>
                 <span>{formatCredits(value.acBalance)} AC</span>
               </p>

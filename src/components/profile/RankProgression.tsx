@@ -119,10 +119,8 @@ export function RankProgression() {
           current={me.rank}
           note={
             slingerUsd === null
-              ? paymentCatalog?.mode === 'devnet'
-                ? 'Your $SLINGER balance could not be read from devnet; counted as $0 for now.'
-                : 'Sandbox mode holds no $SLINGER, so this path reads $0.'
-              : `Valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLINGER (mock price while no pool exists).`
+              ? 'Your $SLINGER balance could not be read right now; counted as $0 until it can.'
+              : `Read from your wallet and valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLINGER (sandbox price while no pool exists).`
           }
         />
       </div>

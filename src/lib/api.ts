@@ -4,11 +4,13 @@ import type {
   Character,
   DemoCounts,
   Faction,
+  Intel,
   LedgerEntry,
   PaidActionId,
   Payment,
   PaymentCatalog,
   Profile,
+  Progression,
   WalletSummary,
 } from './types';
 
@@ -81,7 +83,12 @@ export const api = {
   /** The wallet's real $SLINGER holdings, read by the API from Solana (null while no token is configured). */
   tokenBalance: (token: string) =>
     request<{ balance: { amount: string; amountBase: string } | null }>('/payments/balance', { token }),
-  createPayment: (token: string, action: PaidActionId) => post<{ payment: Payment }>('/payments', { action }, token),
+  /** params: what the purchase is for, e.g. a pardon's target faction and character. */
+  createPayment: (token: string, action: PaidActionId, params?: Record<string, string>) =>
+    post<{ payment: Payment }>('/payments', { action, ...(params && { params }) }, token),
+  progression: (token: string) => request<Progression>('/me/progression', { token }),
+  intel: (token: string) => request<Intel>('/intel', { token }),
+  demoResetPardon: (token: string) => post<{ ok: true }>('/demo/reset-pardon', {}, token),
   confirmPayment: (token: string, id: string, signature: string, { failMidway = false } = {}) =>
     request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}/confirm`, {
       method: 'POST',

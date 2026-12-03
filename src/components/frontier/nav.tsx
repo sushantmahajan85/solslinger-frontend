@@ -37,8 +37,6 @@ export const NAV_ITEMS: NavItem[] = [
     icon: <BadgeIcon size={18} />,
     group: 'Your Outlaw',
     primary: true,
-    locked: true,
-    comingSoon: 'Posse Pass, rank paths and Syndicate Pardon open with Module 3.',
   },
   {
     href: '/lounge',
