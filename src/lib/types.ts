@@ -156,6 +156,49 @@ export interface Intel {
   mostWanted: IntelPlayer[];
 }
 
+/* ---------------------------------------------------------------- Module 5: points, leaderboard, territories */
+
+export type PointsSourceId = 'DUEL_WIN' | 'DUEL_PLAYED' | 'HAND' | 'LOUNGE_TIME' | 'CHAT' | 'DRINK' | 'PIN';
+
+export interface LeaderboardEntry {
+  position: number;
+  points: number;
+  /** Places moved since yesterday (+ up); null if not on yesterday's board. */
+  change: number | null;
+  player: PlayerCard;
+}
+
+export interface Leaderboard {
+  day: string;
+  faction: string | null;
+  entries: LeaderboardEntry[];
+  me: { points: number; position: number | null };
+}
+
+export interface MyPoints {
+  day: string;
+  total: number;
+  multiplierBps: number;
+  sources: { source: PointsSourceId; points: number; base: number; count: number }[];
+}
+
+export interface TerritoryMap {
+  sweptDay: string | null;
+  nextSweepDay: string;
+  factions: { id: string; slug: string; name: string; themeKey: string }[];
+  territories: {
+    slug: string;
+    name: string;
+    short: string;
+    kind: 'HOME' | 'CONTESTED';
+    homeFaction: string | null;
+    holder: string | null;
+    /** Control share per faction slug, in basis points. */
+    shares: Record<string, number>;
+  }[];
+  today: { faction: string; active: number; points: number; average: number; counts: boolean }[];
+}
+
 /* ---------------------------------------------------------------- Module 2: duels and bounties */
 
 export interface DuelSeriesCard {

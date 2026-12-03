@@ -195,6 +195,15 @@ export function LoungeProvider({ children }: { children: React.ReactNode }) {
     void refresh();
   }, [connected, refresh]);
 
+  // Time on the lounge screen earns daily points; the server counts it (once across tabs).
+  useEffect(() => {
+    if (!socket || !connected) return;
+    socket.emit('lounge:enter', {});
+    return () => {
+      socket.emit('lounge:leave', {});
+    };
+  }, [socket, connected]);
+
   // Who is online changes all the time; the directory is reloaded every 20 seconds.
   useEffect(() => {
     const timer = window.setInterval(() => void loadDirectory().catch(() => undefined), 20_000);

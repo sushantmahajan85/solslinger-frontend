@@ -66,8 +66,6 @@ export const NAV_ITEMS: NavItem[] = [
     title: 'Territory Conquest',
     icon: <MapIcon size={18} />,
     group: 'Conquest',
-    locked: true,
-    comingSoon: 'The seven-territory map opens with Module 5.',
   },
   {
     href: '/leaderboard',
@@ -75,8 +73,6 @@ export const NAV_ITEMS: NavItem[] = [
     title: 'Daily Leaderboard',
     icon: <TrophyIcon size={18} />,
     group: 'Conquest',
-    locked: true,
-    comingSoon: 'Daily boards and the midnight sweep open with Module 5.',
   },
 ];
 

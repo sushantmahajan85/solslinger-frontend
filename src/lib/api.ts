@@ -9,7 +9,10 @@ import type {
   DrinkInvite,
   LoungePin,
   LoungeState,
+  Leaderboard,
   MatchIdentityId,
+  MyPoints,
+  TerritoryMap,
   PlayerCard,
   PrivateMessage,
   PrivateRoomSummary,
@@ -107,6 +110,12 @@ export const api = {
   createPayment: (token: string, action: PaidActionId, params?: Record<string, string>) =>
     post<{ payment: Payment }>('/payments', { action, ...(params && { params }) }, token),
   progression: (token: string) => request<Progression>('/me/progression', { token }),
+
+  // Module 5: points, leaderboard, territories
+  leaderboard: (token: string, faction?: string) =>
+    request<Leaderboard>(`/leaderboard${faction ? `?faction=${encodeURIComponent(faction)}` : ''}`, { token }),
+  myPoints: (token: string) => request<MyPoints>('/leaderboard/me', { token }),
+  territories: (token: string) => request<TerritoryMap>('/territories', { token }),
 
   // Module 2: duels and bounties (the duel itself runs over the live connection)
   duels: (token: string) => request<DuelLobby>('/duels', { token }),

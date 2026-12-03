@@ -1,15 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { FactionBadge, PageHeader, Sheet, frontierStyles as f } from '@/components/frontier/ui';
 import { ClockIcon, FlagIcon, TrophyIcon, UsersIcon } from '@/components/ui/Icons';
-import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, PARDON, SWEEP, TERRITORIES, type TerritoryId } from '@/lib/frontier/config';
+import { api } from '@/lib/api';
+import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, FACTION_SLUG, PARDON, SWEEP, TERRITORIES, themeFromSlug, type TerritoryId } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { formatAgo, msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
-import { TERRITORY_STATE, type MockTerritory } from '@/lib/frontier/mock';
-import { formatCountdown } from '@/lib/format';
-import type { FactionTheme } from '@/lib/types';
+import { msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
+import { formatCountdown, formatCredits } from '@/lib/format';
+import type { FactionTheme, TerritoryMap } from '@/lib/types';
 import styles from './Conquest.module.css';
 
 /* ---------------------------------------------------------------- Map geometry (viewBox 1000 × 640) */
@@ -24,11 +24,30 @@ const SHAPES: Record<TerritoryId, { d: string; label: [number, number] }> = {
   badlands: { d: 'M292,470 L420,522 L560,500 L632,402 L740,472 L902,482 L962,562 L862,616 L560,622 L330,602 L160,522 Z', label: [610, 562] },
 };
 
-const stateOf = (id: TerritoryId) => TERRITORY_STATE.find((t) => t.id === id)!;
 const configOf = (id: TerritoryId) => TERRITORIES.find((t) => t.id === id)!;
 
-function leader(control: MockTerritory['control']): FactionTheme {
-  return (Object.entries(control) as [FactionTheme, number][]).sort((a, b) => b[1] - a[1])[0][0];
+interface LiveTerritory {
+  /** Control share per faction, 0–1, from the latest Midnight Ledger Sweep. */
+  control: Record<FactionTheme, number>;
+  owner: FactionTheme;
+  activePlayers: number;
+  status: 'Held' | 'Contested' | 'Quorum short' | 'Unswept';
+}
+
+/** One sector as the map shows it, from the server's latest sweep and today's standings so far. */
+function liveOf(map: TerritoryMap | null, id: TerritoryId): LiveTerritory {
+  const config = configOf(id);
+  const t = map?.territories.find((x) => x.slug === id);
+  const control = Object.fromEntries(FACTION_ORDER.map((theme) => [theme, (t?.shares[FACTION_SLUG[theme]] ?? 0) / 10_000])) as Record<FactionTheme, number>;
+  const owner = t?.holder ? themeFromSlug(t.holder) : (config.home ?? 'outlaws');
+  if (config.home && !t?.holder) control[config.home] = 1;
+  const today = map?.today ?? [];
+  // Points count for the faction's home sector; contested sectors are fought over by every faction.
+  const activePlayers = config.home
+    ? (today.find((x) => x.faction === FACTION_SLUG[config.home!])?.active ?? 0)
+    : today.reduce((sum, x) => sum + x.active, 0);
+  const status = config.home ? 'Held' : !map?.sweptDay ? 'Unswept' : today.some((x) => x.counts) ? 'Contested' : 'Quorum short';
+  return { control, owner, activePlayers, status };
 }
 
 const subscribeWide = (cb: () => void) => {
@@ -47,7 +66,7 @@ function useIsWide() {
 
 /* ---------------------------------------------------------------- Map */
 
-function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onSelect: (id: TerritoryId) => void }) {
+function ConquestMap({ map, selected, onSelect }: { map: TerritoryMap | null; selected: TerritoryId | null; onSelect: (id: TerritoryId) => void }) {
   const { me } = useFrontier();
   return (
     <div className={styles.mapFrame} data-tilt="5">
@@ -82,8 +101,8 @@ function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onS
         ))}
 
         {TERRITORIES.map((territory) => {
-          const live = stateOf(territory.id);
-          const owner = leader(live.control);
+          const live = liveOf(map, territory.id);
+          const owner = live.owner;
           const contested = territory.home === null;
           const isSelected = selected === territory.id;
           const strength = live.control[owner];
@@ -122,9 +141,9 @@ function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onS
         <path d="M330,150 L470,170 L620,150 L780,170" className={styles.railTies} />
 
         {TERRITORIES.map((territory) => {
-          const live = stateOf(territory.id);
+          const live = liveOf(map, territory.id);
           const [x, y] = SHAPES[territory.id].label;
-          const owner = leader(live.control);
+          const owner = live.owner;
           const mine = owner === me.faction;
           return (
             <g key={`label-${territory.id}`} className={styles.label} data-selected={selected === territory.id} aria-hidden="true">
@@ -175,10 +194,10 @@ function ConquestMap({ selected, onSelect }: { selected: TerritoryId | null; onS
 
 /* ---------------------------------------------------------------- Details */
 
-function TerritoryDetails({ id, now }: { id: TerritoryId; now: number | null }) {
+function TerritoryDetails({ id, map }: { id: TerritoryId; map: TerritoryMap | null }) {
   const territory = configOf(id);
-  const live = stateOf(id);
-  const owner = leader(live.control);
+  const live = liveOf(map, id);
+  const owner = live.owner;
   const quorum = live.activePlayers >= SWEEP.minActivePlayers;
   return (
     <div className={styles.details} data-faction={owner}>
@@ -204,7 +223,7 @@ function TerritoryDetails({ id, now }: { id: TerritoryId; now: number | null }) 
       </dl>
       {!quorum ? (
         <p className={f.warning}>
-          Only {live.activePlayers} active grinders. Sector control needs at least {SWEEP.minActivePlayers}, so this sector will not change hands at the next sweep.
+          Only {live.activePlayers} active grinders today. A faction needs at least {SWEEP.minActivePlayers} to count at the next sweep.
         </p>
       ) : null}
 
@@ -223,16 +242,19 @@ function TerritoryDetails({ id, now }: { id: TerritoryId; now: number | null }) 
           ))}
       </section>
 
-      <section className={f.stackSm} aria-label="Recent activity">
-        <p className={f.fieldLabel}>Recent activity</p>
+      <section className={f.stackSm} aria-label="Today so far">
+        <p className={f.fieldLabel}>Today so far</p>
         <ul className={styles.activity}>
-          {live.activity.map((item) => (
-            <li key={item.text}>
-              <span>{item.text}</span>
-              <time className={f.fine}>{now ? formatAgo(item.minutesAgo * 60_000) : ''}</time>
+          {(map?.today ?? []).map((row) => (
+            <li key={row.faction}>
+              <span>
+                {FACTION_SHORT[themeFromSlug(row.faction)]}: {row.active} active, {formatCredits(row.points)} pts (avg {formatCredits(row.average)})
+              </span>
+              <span className={f.fine}>{row.counts ? 'counts tonight' : `needs ${SWEEP.minActivePlayers}`}</span>
             </li>
           ))}
         </ul>
+        <p className={f.fine}>{map?.sweptDay ? `Control shown from the sweep of ${map.sweptDay}.` : 'No sweep has run yet; the first one is at midnight UTC.'}</p>
       </section>
     </div>
   );
@@ -240,18 +262,18 @@ function TerritoryDetails({ id, now }: { id: TerritoryId; now: number | null }) 
 
 /* ---------------------------------------------------------------- Midnight Ledger Sweep */
 
-function LedgerSweep({ now }: { now: number | null }) {
-  const { state } = useFrontier();
-  // Illustrative projection from today's map: average influence per faction, then the sweep modifiers.
+function LedgerSweep({ now, map }: { now: number | null; map: TerritoryMap | null }) {
+  // Tonight's projection from today's real standings: average points per active player, then the modifiers.
   const factions = FACTION_ORDER.map((theme) => {
-    const held = TERRITORY_STATE.filter((t) => leader(t.control) === theme).length;
-    const influence = TERRITORY_STATE.reduce((sum, t) => sum + t.control[theme], 0) / TERRITORY_STATE.length;
+    const held = TERRITORIES.filter((t) => liveOf(map, t.id).owner === theme).length;
+    const today = map?.today.find((x) => x.faction === FACTION_SLUG[theme]);
+    const influence = today?.counts ? today.average : 0;
     const hegemony = Math.max(0, held - 1) * SWEEP.hegemonyTax;
     const rally = held === 1 ? SWEEP.underdogRally : 0;
     return { theme, held, influence, hegemony, rally, projected: influence * (1 - hegemony + rally) };
   });
-  const max = Math.max(...factions.map((x) => Math.max(x.influence, x.projected)));
-  const pardon = state.pardon ?? { from: 'outlaws' as FactionTheme, to: 'gamblers' as FactionTheme };
+  const max = Math.max(1, ...factions.map((x) => Math.max(x.influence, x.projected)));
+  const pardon = { from: 'outlaws' as FactionTheme, to: 'gamblers' as FactionTheme };
 
   return (
     <section className={f.stack} aria-labelledby="sweep-title">
@@ -306,7 +328,7 @@ function LedgerSweep({ now }: { now: number | null }) {
           <h3 id="projection-title" className={f.panelSubtitle}>
             Tonight&apos;s projection
           </h3>
-          <p className={f.fine}>Average influence across the seven sectors, before and after the Hegemony Tax and Underdog Rally.</p>
+          <p className={f.fine}>Average points per active player today (0 under {SWEEP.minActivePlayers} active), before and after the Hegemony Tax and Underdog Rally.</p>
           <ul className={styles.projection}>
             {factions.map((x) => (
               <li key={x.theme} data-faction={x.theme}>
@@ -320,10 +342,10 @@ function LedgerSweep({ now }: { now: number | null }) {
                 </div>
                 <div className={styles.projBars}>
                   <span className={styles.projBefore} style={{ width: `${(x.influence / max) * 100}%` }}>
-                    <span>{(x.influence * 100).toFixed(1)}</span>
+                    <span>{Math.round(x.influence)}</span>
                   </span>
                   <span className={styles.projAfter} style={{ width: `${(x.projected / max) * 100}%` }}>
-                    <span>{(x.projected * 100).toFixed(1)}</span>
+                    <span>{Math.round(x.projected)}</span>
                   </span>
                 </div>
               </li>
@@ -338,11 +360,7 @@ function LedgerSweep({ now }: { now: number | null }) {
           <h3 id="traitor-title" className={f.panelSubtitle}>
             Traitor Penalty in motion
           </h3>
-          <p className={f.fine}>
-            {state.pardon
-              ? `Your pardon: ${FACTION_NAME[pardon.from]} → ${FACTION_NAME[pardon.to]}.`
-              : `Example: a pardon from ${FACTION_NAME[pardon.from]} to ${FACTION_NAME[pardon.to]}.`}
-          </p>
+          <p className={f.fine}>Example: a pardon from {FACTION_NAME[pardon.from]} to {FACTION_NAME[pardon.to]}, applied at that night&apos;s sweep.</p>
           <div className={styles.traitorFlow}>
             <div data-faction={pardon.from}>
               <span className={styles.flowName}>{FACTION_SHORT[pardon.from]}</span>
@@ -370,7 +388,22 @@ function LedgerSweep({ now }: { now: number | null }) {
 /* ---------------------------------------------------------------- Screen */
 
 export function TerritoriesScreen() {
+  const { token } = useFrontier();
   const now = useNow(1000);
+  const [map, setMap] = useState<TerritoryMap | null>(null);
+
+  const load = useCallback(() => {
+    api
+      .territories(token)
+      .then(setMap)
+      .catch(() => undefined);
+  }, [token]);
+
+  useEffect(() => {
+    load();
+    const timer = window.setInterval(load, 60_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
   const wide = useIsWide();
   const [selected, setSelected] = useState<TerritoryId | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -395,25 +428,25 @@ export function TerritoriesScreen() {
       />
 
       <div className={styles.mapLayout}>
-        <ConquestMap selected={selected} onSelect={select} />
+        <ConquestMap map={map} selected={selected} onSelect={select} />
         {wide ? (
           <aside data-lit className={`${f.panel} ${styles.sidePanel}`} aria-live="polite" aria-labelledby="territory-title">
             <p className={f.eyebrow}>{selected ? 'Territory details' : 'Select a sector on the map'}</p>
             <h2 id="territory-title" className={f.panelTitle}>
               {configOf(shown).name}
             </h2>
-            <TerritoryDetails id={shown} now={now} />
+            <TerritoryDetails id={shown} map={map} />
           </aside>
         ) : null}
       </div>
 
       {!wide ? (
         <Sheet open={sheetOpen && Boolean(selected)} onClose={() => setSheetOpen(false)} eyebrow="Territory details" title={selected ? configOf(selected).name : ''}>
-          {selected ? <TerritoryDetails id={selected} now={now} /> : null}
+          {selected ? <TerritoryDetails id={selected} map={map} /> : null}
         </Sheet>
       ) : null}
 
-      <LedgerSweep now={now} />
+      <LedgerSweep now={now} map={map} />
     </div>
   );
 }

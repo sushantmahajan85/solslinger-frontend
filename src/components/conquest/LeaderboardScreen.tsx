@@ -3,98 +3,69 @@
 /* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Avatar, FactionBadge, PageHeader, PlayerName, ProgressBar, Tabs, tabPanelProps, frontierStyles as f, type TabDef } from '@/components/frontier/ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Avatar, EmptyState, FactionBadge, PageHeader, PlayerName, ProgressBar, Tabs, tabPanelProps, frontierStyles as f, type TabDef } from '@/components/frontier/ui';
+import { toPlayer } from '@/components/lounge/useLounge';
 import { ClockIcon, MapIcon } from '@/components/ui/Icons';
-import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, LOUNGE, POINTS, TERRITORIES } from '@/lib/frontier/config';
+import { api } from '@/lib/api';
+import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, FACTION_SLUG, LOUNGE, POINTS, TERRITORIES } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
-import { MY_ACTIVITY } from '@/lib/frontier/mock';
 import { formatCountdown, formatCredits } from '@/lib/format';
-import type { FactionTheme } from '@/lib/types';
+import type { FactionTheme, Leaderboard, MyPoints, PointsSourceId } from '@/lib/types';
 import styles from './Conquest.module.css';
 
 type Board = 'global' | FactionTheme;
 
-const territoryName = (id: string) => TERRITORIES.find((t) => t.id === id)?.short ?? '—';
-const homeOf = (faction: FactionTheme) => TERRITORIES.find((t) => t.home === faction)?.id ?? MY_ACTIVITY.territory;
-const pct = (value: number) => `+${Math.round(value * 100)}%`;
+// Points count toward the faction's home sector.
+const homeName = (faction: FactionTheme) => TERRITORIES.find((t) => t.home === faction)?.short ?? '—';
+const pct = (bps: number) => `+${Math.round(bps / 100)}%`;
 
-/** Today's points for the signed-in player, source by source. */
-function useMyLedger() {
-  const { state, posseOwned } = useFrontier();
-  const handPoints = Math.min(MY_ACTIVITY.hands * POINTS.handPoints, POINTS.handDailyMax);
-  const chatMessages = Math.min(state.renownMessages, POINTS.chatRenownMessages);
-  const rows = [
-    { source: 'Duels', detail: `${state.duels.filter((d) => d.won).length} series won`, points: MY_ACTIVITY.duelPoints, limit: 'No daily cap', remaining: '—' },
-    {
-      source: 'Card & slot hands',
-      detail: `${MY_ACTIVITY.hands} hands × ${POINTS.handPoints} pts`,
-      points: handPoints,
-      limit: `${POINTS.handDailyMax} pts (${POINTS.handDailyMax / POINTS.handPoints} hands)`,
-      remaining: `${(POINTS.handDailyMax - handPoints) / POINTS.handPoints} hands · ${POINTS.handDailyMax - handPoints} pts`,
-      ratio: handPoints / POINTS.handDailyMax,
-    },
-    {
-      source: 'Lounge time',
-      detail: `${MY_ACTIVITY.loungeMinutes} min at the bar`,
-      points: MY_ACTIVITY.loungeMinutes * MY_ACTIVITY.loungePointsPerMinute,
-      limit: 'No daily cap',
-      remaining: '—',
-    },
-    {
-      source: 'Chat',
-      detail: `${chatMessages} renown messages`,
-      points: chatMessages * MY_ACTIVITY.chatPointsPerMessage,
-      limit: `First ${LOUNGE.renownMessagesPerDay} messages`,
-      remaining: `${LOUNGE.renownMessagesPerDay - chatMessages} messages`,
-      ratio: chatMessages / LOUNGE.renownMessagesPerDay,
-    },
-    { source: 'Drinks', detail: `${MY_ACTIVITY.drinks} bought`, points: MY_ACTIVITY.drinks * MY_ACTIVITY.drinkPoints, limit: 'No daily cap', remaining: '—' },
-    { source: 'Megaphone Pins', detail: `${MY_ACTIVITY.pins} pinned`, points: MY_ACTIVITY.pins * MY_ACTIVITY.pinPoints, limit: 'No daily cap', remaining: '—' },
-  ];
-  const base = rows.reduce((sum, row) => sum + row.points, 0);
-  const wealth = Math.min(MY_ACTIVITY.multiplier, POINTS.wealthMultiplierMax);
-  const boost = posseOwned ? POINTS.possePointBoost : 0;
-  const final = Math.round(base * (1 + wealth + boost));
-  return { rows, base, wealth, boost, final };
-}
+const SOURCES: { id: PointsSourceId[]; label: string; limit: string; cap?: number }[] = [
+  { id: ['DUEL_WIN', 'DUEL_PLAYED'], label: 'Duels', limit: 'No daily cap' },
+  { id: ['HAND'], label: 'Card & slot hands', limit: `${POINTS.handDailyMax} pts (${POINTS.handDailyMax / POINTS.handPoints} hands)`, cap: POINTS.handDailyMax },
+  { id: ['LOUNGE_TIME'], label: 'Lounge time', limit: '1 pt per 5 min, 30 a day', cap: 30 },
+  { id: ['CHAT'], label: 'Chat', limit: `First ${LOUNGE.renownMessagesPerDay} messages`, cap: LOUNGE.renownMessagesPerDay },
+  { id: ['DRINK'], label: 'Drinks', limit: 'No daily cap' },
+  { id: ['PIN'], label: 'Megaphone Pins', limit: 'No daily cap' },
+];
 
 export function LeaderboardScreen() {
-  const { me, players, state, characterBySlug } = useFrontier();
+  const { token, characterBySlug, posseOwned, progression } = useFrontier();
   const now = useNow(1000);
   const [board, setBoard] = useState<Board>('global');
-  const ledger = useMyLedger();
+  const [data, setData] = useState<Leaderboard | null>(null);
+  const [mine, setMine] = useState<MyPoints | null>(null);
 
-  const rows = [
-    ...players.map((p) => ({
-      id: p.id,
-      username: p.username,
-      faction: p.faction,
-      slug: p.characterSlug,
-      verified: p.verified,
-      points: p.dailyPoints,
-      territory: p.territory,
-      multiplier: p.multiplier,
-      change: p.rankChange,
-      me: false,
-    })),
-    {
-      id: 'me',
-      username: me.username,
-      faction: me.faction,
-      slug: me.characterSlug,
-      verified: me.verified,
-      points: ledger.final,
-      territory: homeOf(me.faction),
-      multiplier: ledger.wealth,
-      change: MY_ACTIVITY.rankChange,
-      me: true,
-    },
-  ]
-    .filter((row) => board === 'global' || row.faction === board)
-    .sort((a, b) => b.points - a.points);
-  const myPlace = rows.findIndex((r) => r.me) + 1;
+  const load = useCallback(() => {
+    api
+      .leaderboard(token, board === 'global' ? undefined : FACTION_SLUG[board])
+      .then(setData)
+      .catch(() => undefined);
+    api
+      .myPoints(token)
+      .then(setMine)
+      .catch(() => undefined);
+  }, [token, board]);
+
+  // The board moves all day; it is reloaded every 30 seconds.
+  useEffect(() => {
+    load();
+    const timer = window.setInterval(load, 30_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const rows = (data?.entries ?? []).map((entry) => ({ ...entry, player: toPlayer(entry.player), me: entry.player.id === progression?.id }));
+  const ledger = SOURCES.map((source) => {
+    const parts = (mine?.sources ?? []).filter((s) => source.id.includes(s.source));
+    const points = parts.reduce((sum, s) => sum + s.points, 0);
+    const base = parts.reduce((sum, s) => sum + s.base, 0);
+    return { ...source, points, base, count: parts.reduce((sum, s) => sum + s.count, 0) };
+  });
+  const base = ledger.reduce((sum, row) => sum + row.base, 0);
+  const multiplierBps = mine?.multiplierBps ?? 0;
+  const passBps = posseOwned ? POINTS.possePointBoost * 10_000 : 0;
+  const wealthBps = Math.max(0, multiplierBps - passBps);
 
   const tabs: TabDef<Board>[] = [
     { id: 'global', label: 'Global' },
@@ -119,7 +90,8 @@ export function LeaderboardScreen() {
           <ClockIcon size={12} /> Board closes in <strong className={f.mono}>{now ? formatCountdown(msUntilUtcMidnight(now)) : '--:--:--'}</strong>
         </span>
         <span className={`${f.chip} ${f.chipGold}`}>
-          You: #{myPlace} {board === 'global' ? 'overall' : `in ${FACTION_SHORT[board as FactionTheme]}`} · {formatCredits(ledger.final)} pts
+          You: {data?.me.position ? `#${data.me.position}` : 'unranked'} {board === 'global' ? 'overall' : `in ${FACTION_SHORT[board as FactionTheme]}`} ·{' '}
+          {formatCredits(data?.me.points ?? 0)} pts
         </span>
       </div>
 
@@ -127,72 +99,81 @@ export function LeaderboardScreen() {
         <div>
           <Tabs tabs={tabs} value={board} onChange={setBoard} label="Leaderboard" idBase="board" />
           <div {...tabPanelProps('board', board)}>
-            <ol className={styles.podium} aria-label="Top three">
-              {rows.slice(0, 3).map((row, index) => (
-                <li key={row.id} data-place={index + 1} data-faction={row.faction}>
-                  <div className={styles.champion} data-tilt="12">
-                    <span data-glare aria-hidden="true" />
-                    {characterBySlug(row.slug) ? <img src={characterBySlug(row.slug)?.portrait.src} alt="" /> : null}
-                    <span className={styles.championName} data-pop>
-                      {row.username}
+            {rows.length ? (
+              <>
+                <ol className={styles.podium} aria-label="Top three">
+                  {rows.slice(0, 3).map((row) => (
+                    <li key={row.player.id} data-place={row.position} data-faction={row.player.faction}>
+                      <div className={styles.champion} data-tilt="12">
+                        <span data-glare aria-hidden="true" />
+                        {characterBySlug(row.player.characterSlug) ? <img src={characterBySlug(row.player.characterSlug)?.portrait.src} alt="" /> : null}
+                        <span className={styles.championName} data-pop>
+                          {row.player.username}
+                        </span>
+                      </div>
+                      <div className={styles.plinth}>
+                        <strong>{row.position}</strong>
+                        <span>{formatCredits(row.points)} pts</span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <div className={styles.table} role="table" aria-label={`${board === 'global' ? 'Global' : FACTION_SHORT[board as FactionTheme]} leaderboard`}>
+                  <div className={styles.tableHead} role="row">
+                    <span role="columnheader">#</span>
+                    <span role="columnheader">Player</span>
+                    <span role="columnheader">Faction</span>
+                    <span role="columnheader" className={styles.right}>
+                      Daily points
+                    </span>
+                    <span role="columnheader">Counts for</span>
+                    <span role="columnheader" className={styles.right}>
+                      Renown
+                    </span>
+                    <span role="columnheader" className={styles.right}>
+                      Change
                     </span>
                   </div>
-                  <div className={styles.plinth}>
-                    <strong>{index + 1}</strong>
-                    <span>{formatCredits(row.points)} pts</span>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <div className={styles.table} role="table" aria-label={`${board === 'global' ? 'Global' : FACTION_SHORT[board as FactionTheme]} leaderboard`}>
-              <div className={styles.tableHead} role="row">
-                <span role="columnheader">#</span>
-                <span role="columnheader">Player</span>
-                <span role="columnheader">Faction</span>
-                <span role="columnheader" className={styles.right}>
-                  Daily points
-                </span>
-                <span role="columnheader">Territory</span>
-                <span role="columnheader" className={styles.right}>
-                  Wealth
-                </span>
-                <span role="columnheader" className={styles.right}>
-                  Change
-                </span>
-              </div>
-              {rows.map((row, index) => (
-                <div key={row.id} role="row" className={styles.tableRow} data-me={row.me} data-top={index < 3} data-faction={row.faction}>
-                  <span role="cell" className={styles.place}>
-                    {index + 1}
-                  </span>
-                  <span role="cell" className={styles.playerCell}>
-                    <Avatar slug={row.slug} faction={row.faction} name={row.username} size={32} />
-                    <PlayerName
-                      name={row.me ? `${row.username} (you)` : row.username}
-                      verified={row.verified}
-                      yellowBellyUntil={state.yellowBelly[row.id]}
-                      now={now}
-                    />
-                  </span>
-                  <span role="cell">
-                    <FactionBadge faction={row.faction} compact />
-                  </span>
-                  <span role="cell" className={`${styles.right} ${styles.points}`}>
-                    {formatCredits(row.points)}
-                  </span>
-                  <span role="cell" className={styles.muted}>
-                    {territoryName(row.territory)}
-                  </span>
-                  <span role="cell" className={`${styles.right} ${styles.muted}`}>
-                    {row.multiplier ? pct(row.multiplier) : '—'}
-                  </span>
-                  <span role="cell" className={`${styles.right} ${styles.change}`} data-dir={row.change > 0 ? 'up' : row.change < 0 ? 'down' : 'same'}>
-                    {row.change > 0 ? `▲ ${row.change}` : row.change < 0 ? `▼ ${Math.abs(row.change)}` : '–'}
-                    <span className="visually-hidden">{row.change > 0 ? ' places up' : row.change < 0 ? ' places down' : ' no change'}</span>
-                  </span>
+                  {rows.map((row) => {
+                    const change = row.change ?? 0;
+                    return (
+                      <div key={row.player.id} role="row" className={styles.tableRow} data-me={row.me} data-top={row.position <= 3} data-faction={row.player.faction}>
+                        <span role="cell" className={styles.place}>
+                          {row.position}
+                        </span>
+                        <span role="cell" className={styles.playerCell}>
+                          <Avatar slug={row.player.characterSlug} faction={row.player.faction} name={row.player.username} size={32} />
+                          <PlayerName
+                            name={row.me ? `${row.player.username} (you)` : row.player.username}
+                            verified={row.player.verified}
+                            yellowBellyUntil={row.player.yellowBellyUntil}
+                            now={now}
+                          />
+                        </span>
+                        <span role="cell">
+                          <FactionBadge faction={row.player.faction} compact />
+                        </span>
+                        <span role="cell" className={`${styles.right} ${styles.points}`}>
+                          {formatCredits(row.points)}
+                        </span>
+                        <span role="cell" className={styles.muted}>
+                          {homeName(row.player.faction)}
+                        </span>
+                        <span role="cell" className={`${styles.right} ${styles.muted}`}>
+                          {formatCredits(row.player.renown)}
+                        </span>
+                        <span role="cell" className={`${styles.right} ${styles.change}`} data-dir={change > 0 ? 'up' : change < 0 ? 'down' : 'same'}>
+                          {row.change === null ? 'new' : change > 0 ? `▲ ${change}` : change < 0 ? `▼ ${Math.abs(change)}` : '–'}
+                          <span className="visually-hidden">{change > 0 ? ' places up' : change < 0 ? ' places down' : ' no change'}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
+              </>
+            ) : (
+              <EmptyState title={data ? 'No points on the board yet today' : 'Reading the ledger…'} message={data ? 'Duel, chat or spend time in the lounge to get on it.' : undefined} />
+            )}
           </div>
         </div>
 
@@ -202,25 +183,23 @@ export function LeaderboardScreen() {
               <h2 id="ledger-title" className={f.panelSubtitle}>
                 Daily activity ledger
               </h2>
-              <span className={f.chip}>{formatCredits(ledger.base)} base pts</span>
+              <span className={f.chip}>{formatCredits(base)} base pts</span>
             </div>
             <ul className={styles.ledger}>
-              {ledger.rows.map((row) => (
-                <li key={row.source}>
+              {ledger.map((row) => (
+                <li key={row.label}>
                   <div className={f.spread}>
-                    <strong>{row.source}</strong>
+                    <strong>{row.label}</strong>
                     <span className={styles.points}>+{formatCredits(row.points)}</span>
                   </div>
-                  <span className={f.fine}>{row.detail}</span>
-                  {'ratio' in row && row.ratio !== undefined ? <ProgressBar value={row.ratio} label={`${row.source} daily limit used`} /> : null}
+                  <span className={f.fine}>
+                    {row.count} {row.count === 1 ? 'award' : 'awards'} today
+                  </span>
+                  {row.cap ? <ProgressBar value={Math.min(1, row.base / row.cap)} label={`${row.label} daily limit used`} /> : null}
                   <dl className={styles.ledgerFacts}>
                     <div>
                       <dt>Daily limit</dt>
                       <dd>{row.limit}</dd>
-                    </div>
-                    <div>
-                      <dt>Still eligible</dt>
-                      <dd>{row.remaining}</dd>
                     </div>
                   </dl>
                 </li>
@@ -230,32 +209,27 @@ export function LeaderboardScreen() {
 
           <section data-lit className={`${f.panel} ${f.panelGold}`} aria-labelledby="wealth-title">
             <h2 id="wealth-title" className={f.panelSubtitle}>
-              Wealth multiplier
+              Multipliers
             </h2>
-            <p className={f.fine}>Up to {pct(POINTS.wealthMultiplierMax)} for eligible Alpha Credits or verified $SLINGER holders. Your rate is set by the server.</p>
+            <p className={f.fine}>Applied as points are earned: the Posse Pass adds 5%, and holding Alpha Credits adds up to 15% (5% each at 25k, 50k and 100k AC).</p>
             <dl className={styles.breakdown}>
               <div>
                 <dt>Base points</dt>
-                <dd>{formatCredits(ledger.base)}</dd>
+                <dd>{formatCredits(base)}</dd>
               </div>
               <div>
-                <dt>Wealth multiplier</dt>
-                <dd>{ledger.wealth ? pct(ledger.wealth) : 'Not eligible'}</dd>
+                <dt>Wealth multiplier (now)</dt>
+                <dd>{wealthBps ? pct(wealthBps) : 'Not eligible'}</dd>
               </div>
               <div>
                 <dt>Posse Pass boost</dt>
-                <dd>{ledger.boost ? pct(ledger.boost) : 'No pass'}</dd>
+                <dd>{passBps ? pct(passBps) : 'No pass'}</dd>
               </div>
               <div data-total>
-                <dt>Final adjusted points</dt>
-                <dd>{formatCredits(ledger.final)}</dd>
+                <dt>Points today</dt>
+                <dd>{formatCredits(mine?.total ?? 0)}</dd>
               </div>
             </dl>
-            <div className={styles.multiplierBar} aria-hidden="true">
-              <span style={{ width: `${(ledger.base / ledger.final) * 100}%` }} />
-              <span style={{ width: `${((ledger.final - ledger.base) / ledger.final) * 100}%` }} data-bonus />
-            </div>
-            <p className={f.prototype}>Prototype values: points per duel, minute, drink and pin are placeholders until the scoring server ships.</p>
           </section>
         </aside>
       </div>
