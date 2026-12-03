@@ -2,7 +2,10 @@ import { API_URL } from './config';
 import type {
   AuditEntry,
   AvatarSkinId,
+  BountyBoard,
   CanvasView,
+  DuelLobby,
+  DuelSeriesCard,
   DrinkInvite,
   LoungePin,
   LoungeState,
@@ -104,6 +107,14 @@ export const api = {
   createPayment: (token: string, action: PaidActionId, params?: Record<string, string>) =>
     post<{ payment: Payment }>('/payments', { action, ...(params && { params }) }, token),
   progression: (token: string) => request<Progression>('/me/progression', { token }),
+
+  // Module 2: duels and bounties (the duel itself runs over the live connection)
+  duels: (token: string) => request<DuelLobby>('/duels', { token }),
+  bounties: (token: string) => request<BountyBoard>('/bounties', { token }),
+  hunt: (token: string, bountyId: string) =>
+    post<{ duel: DuelSeriesCard }>(`/bounties/${encodeURIComponent(bountyId)}/hunt`, {}, token),
+  demoRunJob: (token: string, job: string) => post<{ ran: string }>(`/demo/run/${encodeURIComponent(job)}`, {}, token),
+  demoClearCooldowns: (token: string) => post<{ cleared: number }>('/demo/clear-cooldowns', {}, token),
 
   // Module 1: Live Lounge
   lounge: (token: string) => request<LoungeState>('/lounge', { token }),

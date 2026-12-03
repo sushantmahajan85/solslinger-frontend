@@ -1,68 +1,81 @@
 'use client';
 
 import { Avatar, frontierStyles as f } from '@/components/frontier/ui';
+import { toPlayer } from '@/components/lounge/useLounge';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
-import { COUNTY_TAX, duelMath } from '@/lib/frontier/config';
+import { MEDALS } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatShortDuration } from '@/lib/frontier/hooks';
-import type { MockPlayer } from '@/lib/frontier/mock';
 import { formatCredits } from '@/lib/format';
-import type { SeriesResult } from './QuickDraw';
+import { TIER_LABEL, useDuelHub, type DuelResultEvent } from './DuelHub';
 import styles from './Duels.module.css';
 
-export interface ResultExtra {
-  label: string;
-  value: string;
-  tone?: 'gold' | 'good' | 'bad';
-}
+const MEDAL_NAME: Record<string, string> = {
+  COLD_COCKED: MEDALS[0].name,
+  UNTOUCHABLE: MEDALS[1].name,
+  BLOOD_DEBT: MEDALS[2].name,
+  HEADHUNTER: MEDALS[3].name,
+};
 
-/** Series outcome with the full pot math. High-Roller results get the gold treatment. */
+/** The series outcome exactly as the server settled it, with the full pot math. */
 export function DuelResult({
   result,
-  opponent,
-  stake,
-  tierName,
-  highRoller,
-  title,
-  extras = [],
-  note,
   rematchAt,
   now,
   onRematch,
   onClose,
 }: {
-  result: SeriesResult;
-  opponent: MockPlayer;
-  stake: number;
-  tierName: string;
-  highRoller?: boolean;
-  /** Overrides the headline, e.g. "Stand Your Ground". */
-  title?: string;
-  extras?: ResultExtra[];
-  note?: React.ReactNode;
-  /** When the rematch unlocks; omit to hide the rematch button. */
+  result: DuelResultEvent;
+  /** When a rematch unlocks (ms); omit to hide the rematch button. */
   rematchAt?: number;
   now: number | null;
   onRematch?: () => void;
   onClose: () => void;
 }) {
   const { me, acBalance } = useFrontier();
-  const { pot, tax, payout } = duelMath(stake);
-  const winner = result.won ? { name: me.username, slug: me.characterSlug, faction: me.faction } : { name: opponent.username, slug: opponent.characterSlug, faction: opponent.faction };
-  const loser = result.won ? { name: opponent.username, slug: opponent.characterSlug, faction: opponent.faction } : { name: me.username, slug: me.characterSlug, faction: me.faction };
+  const { myId, rivalOf } = useDuelHub();
+  const rival = toPlayer(rivalOf(result));
+  const cancelled = result.status === 'CANCELLED';
+  const won = result.winnerId === myId;
+  const pot = result.challengerStake + result.opponentStake;
+  const myStake = result.challenger.id === myId ? result.challengerStake : result.opponentStake;
+  const mine = (myId && result.score[myId]) || 0;
+  const theirs = result.score[rival.id] ?? 0;
+  const self = { name: me.username, slug: me.characterSlug, faction: me.faction };
+  const them = { name: rival.username, slug: rival.characterSlug, faction: rival.faction };
+  const [winner, loser] = won ? [self, them] : [them, self];
   const cooling = rematchAt !== undefined && now !== null && rematchAt > now;
+  const myMedals = (result.medals ?? []).filter((m) => m.userId === myId);
+
+  const title = cancelled
+    ? 'Called off: nobody drew'
+    : result.bounty
+      ? result.bounty.status === 'DEFENDED'
+        ? won
+          ? 'Stand Your Ground'
+          : 'The target stood their ground'
+        : won
+          ? 'Bounty claimed'
+          : 'Your bounty was taken'
+      : result.revenge
+        ? won
+          ? 'Blood Debt collected'
+          : 'Revenge denied'
+        : won
+          ? 'Victory at high noon'
+          : 'You ate the dust';
 
   return (
     <Dialog
       open
       onClose={onClose}
-      themed={!highRoller}
-      eyebrow={`${tierName}${result.forfeit ? ' · forfeit' : ''}`}
-      title={title ?? (result.won ? 'Victory at high noon' : 'You ate the dust')}
+      themed={result.tier !== 'HIGH'}
+      eyebrow={`${TIER_LABEL[result.tier]}${result.forfeitById ? ' · forfeit' : ''}`}
+      title={title}
       footer={
         <>
-          {rematchAt !== undefined ? (
+          {rematchAt !== undefined && !cancelled ? (
             <Button variant="secondary" disabled={cooling} onClick={onRematch}>
               {cooling && now !== null ? `Rematch in ${formatShortDuration(rematchAt - now)}` : 'Rematch'}
             </Button>
@@ -71,55 +84,66 @@ export function DuelResult({
         </>
       }
     >
-      <div className={styles.result} data-high={highRoller} data-won={result.won}>
-        <div className={styles.resultDuelists}>
-          <div className={styles.resultSide} data-faction={winner.faction}>
-            <Avatar slug={winner.slug} faction={winner.faction} name={winner.name} size={68} />
-            <span className={styles.resultRole}>Winner</span>
-            <strong>{winner.name}</strong>
+      <div className={styles.result} data-high={result.tier === 'HIGH'} data-won={won}>
+        {cancelled ? (
+          <p className={f.note}>Neither of you fired within 15 seconds, so the series was called off and both stakes were returned.</p>
+        ) : (
+          <div className={styles.resultDuelists}>
+            <div className={styles.resultSide} data-faction={winner.faction}>
+              <Avatar slug={winner.slug} faction={winner.faction} name={winner.name} size={68} />
+              <span className={styles.resultRole}>Winner</span>
+              <strong>{winner.name}</strong>
+            </div>
+            <p className={styles.resultScore}>{won ? `${mine}–${theirs}` : `${theirs}–${mine}`}</p>
+            <div className={styles.resultSide} data-faction={loser.faction} data-loser>
+              <Avatar slug={loser.slug} faction={loser.faction} name={loser.name} size={68} />
+              <span className={styles.resultRole}>Loser</span>
+              <strong>{loser.name}</strong>
+            </div>
           </div>
-          <p className={styles.resultScore}>
-            {result.score[0]}–{result.score[1]}
-          </p>
-          <div className={styles.resultSide} data-faction={loser.faction} data-loser>
-            <Avatar slug={loser.slug} faction={loser.faction} name={loser.name} size={68} />
-            <span className={styles.resultRole}>Loser</span>
-            <strong>{loser.name}</strong>
-          </div>
-        </div>
-        {result.forfeit ? (
-          <p className={f.warning}>{result.forfeit === 'timeout' ? 'Round timed out (15 s): automatic forfeit.' : 'You left the duel: automatic forfeit.'}</p>
+        )}
+        {result.forfeitById ? (
+          <p className={f.warning}>{result.forfeitById === myId ? 'You left the duel: automatic forfeit.' : `${rival.username} left the duel: automatic forfeit.`}</p>
         ) : null}
 
         <dl className={styles.potTable}>
           <div>
-            <dt>Stake (each)</dt>
-            <dd>{formatCredits(stake)} AC</dd>
+            <dt>Your stake</dt>
+            <dd>{formatCredits(myStake)} AC</dd>
           </div>
           <div>
             <dt>Gross pot</dt>
             <dd>{formatCredits(pot)} AC</dd>
           </div>
-          <div>
-            <dt>County Tax ({COUNTY_TAX * 100}%)</dt>
-            <dd>−{formatCredits(tax)} AC</dd>
-          </div>
-          <div data-tone="gold">
-            <dt>Winner payout</dt>
-            <dd>{formatCredits(payout)} AC</dd>
-          </div>
-          {extras.map((extra) => (
-            <div key={extra.label} data-tone={extra.tone}>
-              <dt>{extra.label}</dt>
-              <dd>{extra.value}</dd>
+          {!cancelled ? (
+            <>
+              <div>
+                <dt>County Tax (10%)</dt>
+                <dd>−{formatCredits(result.tax)} AC</dd>
+              </div>
+              <div data-tone="gold">
+                <dt>Winner payout</dt>
+                <dd>{formatCredits(result.payout)} AC</dd>
+              </div>
+            </>
+          ) : null}
+          {result.bounty ? (
+            <div data-tone="gold">
+              <dt>{result.bounty.status === 'DEFENDED' ? 'Bounty kept + 25%' : 'Bounty reward'}</dt>
+              <dd>+{formatCredits(result.bounty.paid)} AC</dd>
             </div>
-          ))}
-          <div data-tone={result.won ? 'good' : 'bad'}>
-            <dt>Your balance after</dt>
+          ) : null}
+          <div data-tone={won ? 'good' : 'bad'}>
+            <dt>Your balance now</dt>
             <dd>{formatCredits(acBalance)} AC</dd>
           </div>
         </dl>
-        {note}
+        {myMedals.length ? (
+          <p className={f.note}>Medal earned: {myMedals.map((m) => MEDAL_NAME[m.medal] ?? m.medal).join(', ')}.</p>
+        ) : null}
+        {result.bounty?.status === 'CLAIMED' && !won ? (
+          <p className={f.note}>You hold a Blood Debt: call {rival.username} out for revenge within 24 hours from the Bounty Board.</p>
+        ) : null}
       </div>
     </Dialog>
   );

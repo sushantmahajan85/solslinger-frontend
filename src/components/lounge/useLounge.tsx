@@ -5,7 +5,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ApiError, api } from '@/lib/api';
 import { type AvatarSkin, type MatchIdentity, themeFromSlug } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { clientId, send as sendEvent, useRealtime } from '@/lib/realtime';
+import { clientId, send as sendEvent } from '@/lib/realtime';
 import type { DrinkInvite, FactionTheme, LoungeMessage, LoungePin, LoungeState, PlayerCard, PrivateMessage, Rank } from '@/lib/types';
 
 /** A player as the lounge screens show them. */
@@ -21,6 +21,8 @@ export interface LoungePlayer {
   verified: boolean;
   renown: number;
   hasTeaser: boolean;
+  /** Yellow-Belly until this time (ms), for ducking a revenge call-out. */
+  yellowBellyUntil?: number;
 }
 
 export interface ChatMessage {
@@ -90,7 +92,7 @@ interface LoungeValue {
 
 const LoungeContext = createContext<LoungeValue | null>(null);
 
-const toPlayer = (card: PlayerCard): LoungePlayer => ({
+export const toPlayer = (card: PlayerCard): LoungePlayer => ({
   id: card.id,
   username: card.username ?? 'Unnamed drifter',
   faction: themeFromSlug(card.faction?.slug ?? ''),
@@ -102,15 +104,16 @@ const toPlayer = (card: PlayerCard): LoungePlayer => ({
   verified: card.verified,
   renown: card.renown,
   hasTeaser: card.hasTeaser,
+  yellowBellyUntil: card.yellowBellyUntil ? Date.parse(card.yellowBellyUntil) : undefined,
 });
 
 const toStatus = (status: DrinkInvite['status']) => status.toLowerCase() as InviteStatus;
 
 /** Chat, drink invites, private rooms, the Megaphone and the block list, all from the server and kept live. */
 export function LoungeProvider({ children }: { children: React.ReactNode }) {
-  const { token } = useFrontier();
+  // The Frontier's shared live connection.
+  const { token, socket, connected } = useFrontier();
   const toast = useToast();
-  const { socket, connected } = useRealtime(token);
   const [ready, setReady] = useState(false);
   const [myId, setMyId] = useState<string | null>(null);
   const [known, setKnown] = useState<Map<string, LoungePlayer>>(() => new Map());

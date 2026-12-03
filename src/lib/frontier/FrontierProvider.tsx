@@ -5,7 +5,10 @@ import { PayDialog, type PayAction } from '@/components/bank/PayDialog';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { formatCredits } from '@/lib/format';
+import { useRealtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
+import { DuelHub } from '@/components/duels/DuelHub';
+import type { Socket } from 'socket.io-client';
 import type { Character, FactionTheme, PaidActionId, Payment, PaymentCatalog, Profile, Progression, Rank, WalletSummary } from '@/lib/types';
 import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
 import { higherRank, pathProgress, readJson, useCharacterCatalog, utcDayKey, writeJson, type CharacterCatalog } from './hooks';
@@ -127,6 +130,9 @@ interface FrontierValue {
   payments: Payment[];
   /** Module 3 state from the server: rank, Posse Pass, renown and pardon status. */
   progression: Progression | null;
+  /** The live connection (Socket.io), shared by every Frontier screen. */
+  socket: Socket | null;
+  connected: boolean;
   refreshProgression: () => Promise<void>;
   /** USD value of the $SLINGER held, or null when it cannot be read (no token configured, RPC down). */
   slingerUsd: number | null;
@@ -165,6 +171,7 @@ const FrontierContext = createContext<FrontierValue | null>(null);
 export function FrontierProvider({ profile, token, children }: { profile: Profile; token: string; children: React.ReactNode }) {
   const toast = useToast();
   const { setProfile } = useSession();
+  const { socket, connected } = useRealtime(token);
   const { catalog: characters } = useCharacterCatalog();
   const [state, setState] = useState<PrototypeState>(() => loadState(profile.walletAddress));
   const [summary, setSummary] = useState<WalletSummary | null>(null);
@@ -298,6 +305,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
       payments,
       progression,
       refreshProgression,
+      socket,
+      connected,
       slingerUsd,
       slingerHeld,
       refreshBank,
@@ -358,12 +367,16 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         })),
       markYellowBelly: (playerId) =>
         update((s) => ({ yellowBelly: { ...s.yellowBelly, [playerId]: Date.now() + BOUNTY.yellowBellyMs } })),
-      medalProgress: {
-        'cold-cocked': Math.min(state.streak, MEDALS[0].goal),
-        untouchable: Math.min(state.standYourGround, MEDALS[1].goal),
-        'blood-debt': Math.min(state.revengeWins, MEDALS[2].goal),
-        headhunter: Math.min(state.bountiesClaimed, MEDALS[3].goal),
-      },
+      // Earned medals and progress come from the server.
+      medalProgress: (() => {
+        const earned = new Set(progression?.medals.map((m) => m.medal) ?? []);
+        return {
+          'cold-cocked': earned.has('COLD_COCKED') ? MEDALS[0].goal : Math.min(progression?.duelWinStreak ?? 0, MEDALS[0].goal),
+          untouchable: earned.has('UNTOUCHABLE') ? MEDALS[1].goal : 0,
+          'blood-debt': earned.has('BLOOD_DEBT') ? MEDALS[2].goal : 0,
+          headhunter: earned.has('HEADHUNTER') ? MEDALS[3].goal : Math.min(progression?.bountiesClaimed ?? 0, MEDALS[3].goal),
+        };
+      })(),
     };
   }, [
     profile,
@@ -376,6 +389,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     payments,
     progression,
     refreshProgression,
+    socket,
+    connected,
     slingerUsd,
     slingerHeld,
     refreshBank,
@@ -391,7 +406,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
 
   return (
     <FrontierContext.Provider value={value}>
-      {children}
+      <DuelHub>{children}</DuelHub>
       {paying && paymentCatalog ? (
         <PayDialog
           key={paying.action.id}

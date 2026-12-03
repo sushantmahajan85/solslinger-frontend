@@ -9,16 +9,15 @@ import { ArrowLeftIcon, ArrowRightIcon, ClockIcon, RevolverIcon, SearchIcon } fr
 import { COUNTY_TAX, DUEL_TIERS, FACTION_ORDER, FACTION_SHORT, duelMath, tierById, type DuelTierId } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatShortDuration } from '@/lib/frontier/hooks';
-import type { MockPlayer } from '@/lib/frontier/mock';
+import type { LoungePlayer } from '@/components/lounge/useLounge';
 import { formatCredits } from '@/lib/format';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import type { FactionTheme } from '@/lib/types';
 import styles from './FaceOff.module.css';
 
 /** Why this player cannot be called out at this stake right now, or null if they can. */
-function blockedBecause(player: MockPlayer, stake: number, acBalance: number, cooldownUntil: number, now: number | null) {
+function blockedBecause(stake: number, acBalance: number, cooldownUntil: number, now: number | null) {
   if (now !== null && cooldownUntil > now) return `Rematch in ${formatShortDuration(cooldownUntil - now)}`;
-  if (player.acBalance < stake) return "Can't cover this stake";
   if (acBalance < stake) return `You need ${formatCredits(stake - acBalance)} more AC`;
   return null;
 }
@@ -40,11 +39,26 @@ export function DuelArena({ children }: { children: React.ReactNode }) {
 }
 
 /** The two duelists, the wager between them, and the call-out. */
-export function FaceOff({ opponent, tierId, onTier, onChallenge, now }: { opponent: MockPlayer | null; tierId: DuelTierId; onTier: (id: DuelTierId) => void; onChallenge: () => void; now: number | null }) {
-  const { me, acBalance, state, characterBySlug } = useFrontier();
+export function FaceOff({
+  opponent,
+  tierId,
+  onTier,
+  onChallenge,
+  now,
+  cooldowns,
+}: {
+  opponent: LoungePlayer | null;
+  tierId: DuelTierId;
+  onTier: (id: DuelTierId) => void;
+  onChallenge: () => void;
+  now: number | null;
+  /** Rematch cooldowns from the server: opponent id -> until (ms). */
+  cooldowns: Record<string, number>;
+}) {
+  const { me, acBalance, characterBySlug } = useFrontier();
   const tier = tierById(tierId);
   const math = duelMath(tier.stake);
-  const blocked = opponent ? blockedBecause(opponent, tier.stake, acBalance, state.cooldowns[opponent.id] ?? 0, now) : 'Pick an outlaw below';
+  const blocked = opponent ? blockedBecause(tier.stake, acBalance, cooldowns[opponent.id] ?? 0, now) : 'Pick an outlaw below';
 
   return (
     <section className={styles.stage} aria-label="Your next duel">
@@ -93,11 +107,11 @@ export function FaceOff({ opponent, tierId, onTier, onChallenge, now }: { oppone
 
       {opponent ? (
         <Fighter side="them" faction={opponent.faction} src={characterBySlug(opponent.characterSlug)?.portrait.src} slug={opponent.characterSlug} name={opponent.username}>
-          <PlayerName name={opponent.username} verified={opponent.verified} yellowBellyUntil={state.yellowBelly[opponent.id]} now={now} />
+          <PlayerName name={opponent.username} verified={opponent.verified} yellowBellyUntil={opponent.yellowBellyUntil} now={now} />
           <span className={styles.rank}>
             <RankBadge rank={opponent.rank} />
           </span>
-          <span className={styles.purse}>{formatCredits(opponent.acBalance)} AC</span>
+          <span className={styles.purse}>{formatCredits(opponent.renown)} renown</span>
         </Fighter>
       ) : (
         <div className={styles.fighter} data-side="them">
@@ -113,15 +127,29 @@ export function FaceOff({ opponent, tierId, onTier, onChallenge, now }: { oppone
 type Filter = 'ready' | 'all' | FactionTheme;
 
 /** Everyone online, as one sideways row of portraits. */
-export function StreetLineup({ players, selectedId, stake, onSelect, now }: { players: MockPlayer[]; selectedId: string | null; stake: number; onSelect: (id: string) => void; now: number | null }) {
-  const { acBalance, state, characterBySlug } = useFrontier();
+export function StreetLineup({
+  players,
+  selectedId,
+  stake,
+  onSelect,
+  now,
+  cooldowns,
+}: {
+  players: LoungePlayer[];
+  selectedId: string | null;
+  stake: number;
+  onSelect: (id: string) => void;
+  now: number | null;
+  cooldowns: Record<string, number>;
+}) {
+  const { acBalance, characterBySlug } = useFrontier();
   const reducedMotion = useReducedMotion();
   const [filter, setFilter] = useState<Filter>('ready');
   const [query, setQuery] = useState('');
   const rail = useRef<HTMLUListElement>(null);
 
-  // "Ready" ignores my own purse: it answers who could take this stake, not whether I can.
-  const isReady = (p: MockPlayer) => p.acBalance >= stake && !(now !== null && (state.cooldowns[p.id] ?? 0) > now);
+  // "Ready": no rematch cooldown with them. Whether they can cover the stake is checked by the server.
+  const isReady = (p: LoungePlayer) => !(now !== null && (cooldowns[p.id] ?? 0) > now);
   const q = query.trim().toLowerCase();
   const shown = players.filter((p) => (filter === 'all' || (filter === 'ready' ? isReady(p) : p.faction === filter)) && (!q || p.username.toLowerCase().includes(q)));
   const filters: { id: Filter; label: string }[] = [
@@ -170,7 +198,7 @@ export function StreetLineup({ players, selectedId, stake, onSelect, now }: { pl
           <ul ref={rail} className={styles.rail}>
             {shown.map((player) => {
               const src = characterBySlug(player.characterSlug)?.portrait.srcSmall;
-              const blocked = blockedBecause(player, stake, acBalance, state.cooldowns[player.id] ?? 0, now);
+              const blocked = blockedBecause(stake, acBalance, cooldowns[player.id] ?? 0, now);
               return (
                 <li key={player.id}>
                   <button
@@ -179,18 +207,18 @@ export function StreetLineup({ players, selectedId, stake, onSelect, now }: { pl
                     data-faction={player.faction}
                     data-blocked={Boolean(blocked)}
                     aria-pressed={player.id === selectedId}
-                    aria-label={`Face ${player.username}, ${formatCredits(player.acBalance)} AC${blocked ? `. ${blocked}` : ''}`}
+                    aria-label={`Face ${player.username}${blocked ? `. ${blocked}` : ''}`}
                     onClick={() => onSelect(player.id)}
                   >
                     {src ? <img src={src} alt="" loading="lazy" /> : <Avatar slug={player.characterSlug} faction={player.faction} name={player.username} size={64} />}
-                    {now !== null && (state.cooldowns[player.id] ?? 0) > now ? (
+                    {now !== null && (cooldowns[player.id] ?? 0) > now ? (
                       <span className={styles.wait}>
-                        <ClockIcon size={12} /> {formatShortDuration(state.cooldowns[player.id] - now)}
+                        <ClockIcon size={12} /> {formatShortDuration(cooldowns[player.id] - now)}
                       </span>
                     ) : null}
                     <span className={styles.faceText}>
                       <strong>{player.username}</strong>
-                      <span>{formatCredits(player.acBalance)} AC</span>
+                      <span>{formatCredits(player.renown)} renown</span>
                     </span>
                   </button>
                 </li>

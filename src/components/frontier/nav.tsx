@@ -52,8 +52,6 @@ export const NAV_ITEMS: NavItem[] = [
     title: 'High Noon Duels',
     icon: <RevolverIcon size={18} />,
     group: 'Combat',
-    locked: true,
-    comingSoon: 'High Noon duels and medals open with Module 2.',
   },
   {
     href: '/bounties',
@@ -61,8 +59,6 @@ export const NAV_ITEMS: NavItem[] = [
     title: 'Bounty Board',
     icon: <PosterIcon size={18} />,
     group: 'Combat',
-    locked: true,
-    comingSoon: 'Daily bounties and Instant Revenge open with Module 2.',
   },
   {
     href: '/territories',

@@ -132,6 +132,12 @@ export interface Progression {
   };
   pass: { owned: boolean; grantedAt: string | null };
   renown: number;
+  /** The player's own id (to tell their side of duels and chats apart). */
+  id: string;
+  duelWinStreak: number;
+  yellowBellyUntil: string | null;
+  medals: { medal: 'COLD_COCKED' | 'UNTOUCHABLE' | 'BLOOD_DEBT' | 'HEADHUNTER'; earnedAt: string }[];
+  bountiesClaimed: number;
   pardon: { cooldownDays: number; lastSwitchedAt: string | null; availableAt: string | null };
 }
 
@@ -148,6 +154,77 @@ export interface IntelPlayer {
 export interface Intel {
   factions: (Faction & { characters: Character[] })[];
   mostWanted: IntelPlayer[];
+}
+
+/* ---------------------------------------------------------------- Module 2: duels and bounties */
+
+export interface DuelSeriesCard {
+  id: string;
+  tier: 'STREET' | 'SALOON' | 'HIGH';
+  kind: 'NORMAL' | 'BOUNTY' | 'REVENGE';
+  status: 'INVITED' | 'ACTIVE' | 'FINISHED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED';
+  challenger: PlayerCard;
+  opponent: PlayerCard;
+  challengerStake: number;
+  opponentStake: number;
+  /** Rounds won, keyed by player id. */
+  score: Record<string, number>;
+  winnerId: string | null;
+  forfeitById: string | null;
+  payout: number;
+  tax: number;
+  inviteExpiresAt: string;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface DuelRoundEvent {
+  seriesId: string;
+  n: number;
+  phase: 'ready' | 'draw' | 'result';
+  score: Record<string, number>;
+  winnerId?: string;
+  ms?: number | null;
+  falseStartBy?: string | null;
+}
+
+export interface DuelLobby {
+  tiers: { id: DuelSeriesCard['tier']; stake: number; pot: number; payout: number }[];
+  live: { seriesId: string; n: number; phase: string; score: Record<string, number> } | null;
+  invites: DuelSeriesCard[];
+  history: DuelSeriesCard[];
+  cooldowns: { opponentId: string; until: string }[];
+}
+
+export interface BountyCard {
+  id: string;
+  ac: number;
+  renown: number;
+  status: 'OPEN' | 'CLAIMED' | 'DEFENDED';
+  resolvedById: string | null;
+  target: PlayerCard;
+  mine: boolean;
+  sameFaction: boolean;
+}
+
+export interface RevengeCard {
+  id: string;
+  role: 'CHALLENGER' | 'HUNTER';
+  status: 'OPEN' | 'WON' | 'LOST' | 'COWARD' | 'EXPIRED';
+  bountyAc: number;
+  fine: number | null;
+  expiresAt: string;
+  hunter: PlayerCard | null;
+  target: PlayerCard | null;
+}
+
+export interface BountyBoard {
+  day: string;
+  actionUsed: { role: string; bountyId: string } | null;
+  hunterMinimum: number;
+  balance: number;
+  bounties: BountyCard[];
+  revenge: RevengeCard[];
 }
 
 /* ---------------------------------------------------------------- Module 1: Live Lounge */
@@ -167,6 +244,8 @@ export interface PlayerCard {
   skin: AvatarSkinId | null;
   identity: MatchIdentityId | null;
   hasTeaser: boolean;
+  /** Ducked a revenge call-out: Yellow-Belly until this time. */
+  yellowBellyUntil: string | null;
   online: boolean;
 }
 
