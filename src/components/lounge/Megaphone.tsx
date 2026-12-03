@@ -27,7 +27,7 @@ function GoldenCard({ name, text, remaining }: { name: string; text: string; rem
 
 export function Megaphone() {
   const { me, priceOf, pay } = useFrontier();
-  const { activePin, now, pinMessage } = useLounge();
+  const { activePin, now, refreshStatus } = useLounge();
   const toast = useToast();
   const [text, setText] = useState('');
   const price = priceOf('MEGAPHONE_PIN');
@@ -38,11 +38,18 @@ export function Megaphone() {
     const message = text.trim();
     if (!message) return;
     pay('MEGAPHONE_PIN', {
+      // Pins queue on the server: this one goes up as soon as the current one ends.
+      params: { message },
       context: <GoldenCard name={me.username} text={message} remaining={`${minutes}m`} />,
       onSettled: () => {
-        pinMessage(message);
+        void refreshStatus();
         setText('');
-        toast.show({ tone: 'success', eyebrow: 'Megaphone Pin', title: 'Your message is pinned', message: `It stays at the top of the lounge for ${minutes} minutes.` });
+        toast.show({
+          tone: 'success',
+          eyebrow: 'Megaphone Pin',
+          title: activePin ? 'Your pin is in the queue' : 'Your message is pinned',
+          message: `It stays at the top of the lounge for ${minutes} minutes${activePin ? ', right after the pin showing now' : ''}.`,
+        });
       },
     });
   };

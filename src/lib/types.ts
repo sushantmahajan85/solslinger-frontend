@@ -150,6 +150,90 @@ export interface Intel {
   mostWanted: IntelPlayer[];
 }
 
+/* ---------------------------------------------------------------- Module 1: Live Lounge */
+
+export type AvatarSkinId = 'MALE_GUNSLINGER' | 'FEMALE_OUTLAW' | 'DRIFTER_MASKED';
+export type MatchIdentityId = 'MALE' | 'FEMALE' | 'AMBIENT';
+
+/** How the server shows any player in a list. */
+export interface PlayerCard {
+  id: string;
+  username: string | null;
+  faction: { slug: string; name: string; themeKey: string } | null;
+  character: { slug: string; name: string } | null;
+  rank: Rank;
+  verified: boolean;
+  renown: number;
+  skin: AvatarSkinId | null;
+  identity: MatchIdentityId | null;
+  hasTeaser: boolean;
+  online: boolean;
+}
+
+export interface LoungeMessage {
+  id: number;
+  body: string;
+  renown: number;
+  at: string;
+  from: PlayerCard;
+}
+
+export interface LoungePin {
+  id: string;
+  message: string;
+  startsAt: string;
+  endsAt: string;
+  from: PlayerCard;
+}
+
+export interface LoungeState {
+  messages: LoungeMessage[];
+  pin: LoungePin | null;
+  queued: number;
+  me: {
+    /** The player's own id, to tell their messages and invites apart. */
+    id: string;
+    skin: AvatarSkinId | null;
+    identity: MatchIdentityId | null;
+    hasTeaser: boolean;
+    renownMessages: { used: number; cap: number };
+    peeks: { used: number; limit: number };
+  };
+}
+
+export type DrinkStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+
+export interface DrinkInvite {
+  id: string;
+  status: DrinkStatus;
+  expiresAt: string;
+  createdAt: string;
+  roomId: string | null;
+  from: PlayerCard;
+  to: PlayerCard;
+}
+
+export interface PrivateRoomSummary {
+  id: string;
+  with: PlayerCard;
+  lastMessage: { body: string; at: string } | null;
+  createdAt: string;
+}
+
+export interface PrivateMessage {
+  id: number;
+  roomId: string;
+  /** The sender's player id. */
+  from: string;
+  body: string;
+  at: string;
+}
+
+export interface CanvasView {
+  slots: number;
+  images: { slot: number; url: string }[];
+}
+
 export interface Profile {
   walletAddress: string;
   username: string | null;

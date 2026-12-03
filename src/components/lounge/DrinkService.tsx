@@ -5,8 +5,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/frontier/ui';
 import { Button } from '@/components/ui/Button';
-import { playerById } from '@/lib/frontier/mock';
 import { useReducedMotion } from '@/lib/useReducedMotion';
+import { useLounge } from './useLounge';
 import styles from './DrinkService.module.css';
 
 export interface DrinkServiceRequest {
@@ -22,7 +22,7 @@ export function DrinkService({ request, onDone }: { request: DrinkServiceRequest
   const reducedMotion = useReducedMotion();
   const [served, setServed] = useState(false);
   const [still, setStill] = useState(false);
-  const player = playerById(request.playerId);
+  const player = useLounge().playerById(request.playerId);
   const ready = served || still || reducedMotion;
 
   useEffect(() => {

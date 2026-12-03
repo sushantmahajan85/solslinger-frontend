@@ -17,8 +17,8 @@ import styles from './Lounge.module.css';
 const IDENTITIES: MatchIdentity[] = ['MALE', 'FEMALE', 'AMBIENT'];
 
 export function Directory({ actions }: { actions: LoungeActions }) {
-  const { players, state, characterBySlug } = useFrontier();
-  const { now } = useLounge();
+  const { state, characterBySlug } = useFrontier();
+  const { now, players } = useLounge();
   const [query, setQuery] = useState('');
   const [identity, setIdentity] = useState<MatchIdentity | 'all'>('all');
   const [faction, setFaction] = useState<FactionTheme | 'all'>('all');
@@ -144,14 +144,13 @@ export function Directory({ actions }: { actions: LoungeActions }) {
               <dl className={styles.playerFacts}>
                 <div>
                   <dt>Identity</dt>
-                  <dd>{IDENTITY_LABEL[player.identity]}</dd>
+                  <dd>{player.identity ? IDENTITY_LABEL[player.identity] : 'Not set'}</dd>
                 </div>
                 <div>
                   <dt>Skin</dt>
-                  <dd>{SKIN_LABEL[player.skin]}</dd>
+                  <dd>{player.skin ? SKIN_LABEL[player.skin] : 'Not set'}</dd>
                 </div>
               </dl>
-              <p className={styles.playerStatus}>“{player.status}”</p>
               <div className={styles.playerCardActions}>
                 <Button variant="secondary" onClick={() => actions.openPlayer(player.id)}>
                   View profile

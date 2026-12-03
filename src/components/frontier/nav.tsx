@@ -45,8 +45,6 @@ export const NAV_ITEMS: NavItem[] = [
     icon: <ChatIcon size={18} />,
     group: 'Social',
     primary: true,
-    locked: true,
-    comingSoon: 'Live lounge, drinks and the profile canvas open with Module 1.',
   },
   {
     href: '/duels',

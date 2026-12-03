@@ -6,17 +6,15 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { BanIcon, ShieldIcon } from '@/components/ui/Icons';
 import { useToast } from '@/components/ui/Toast';
-import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { playerById } from '@/lib/frontier/mock';
 import type { LoungeActions } from './LoungeScreen';
+import { useLounge } from './useLounge';
 import styles from './Lounge.module.css';
 
 export function BlockList({ actions }: { actions: LoungeActions }) {
-  const { state, players, unblock } = useFrontier();
+  const { blocked, players, unblock, playerById } = useLounge();
   const toast = useToast();
   const [pick, setPick] = useState('');
   const [unblockId, setUnblockId] = useState<string | null>(null);
-  const blocked = state.blocked.map(playerById).filter((p) => p !== undefined);
   const target = unblockId ? playerById(unblockId) : null;
 
   return (
@@ -83,7 +81,7 @@ export function BlockList({ actions }: { actions: LoungeActions }) {
         confirmLabel="Unblock"
         onClose={() => setUnblockId(null)}
         onConfirm={() => {
-          if (unblockId) unblock(unblockId);
+          if (unblockId) void unblock(unblockId);
           toast.show({ tone: 'success', title: `${target?.username} is unblocked`, message: 'You can see each other again.' });
           setUnblockId(null);
         }}

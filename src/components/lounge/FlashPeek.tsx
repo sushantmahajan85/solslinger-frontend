@@ -5,17 +5,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, CountdownRing, FactionBadge } from '@/components/frontier/ui';
 import { LOUNGE } from '@/lib/frontier/config';
-import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { playerById } from '@/lib/frontier/mock';
+import { useLounge } from './useLounge';
 import styles from './Lounge.module.css';
 
 const FADE_MS = 600;
 
 /** Shows a player's public teaser for exactly LOUNGE.peekDurationMs, then fades back to their avatar. */
-export function FlashPeek({ playerId, onDone }: { playerId: string; onDone: () => void }) {
-  const { characterBySlug, peeksLeft, peekLimit } = useFrontier();
+export function FlashPeek({ playerId, url, onDone }: { playerId: string; url: string; onDone: () => void }) {
+  const { playerById, peeksLeft, peekLimit } = useLounge();
   const player = playerById(playerId);
-  const character = player ? characterBySlug(player.characterSlug) : null;
   const ref = useRef<HTMLDialogElement>(null);
   const [elapsed, setElapsed] = useState(0);
   const done = useRef(onDone);
@@ -55,7 +53,7 @@ export function FlashPeek({ playerId, onDone }: { playerId: string; onDone: () =
       <div className={styles.peekHalo} data-faction={player.faction} aria-hidden="true" />
       <div className={styles.peekCard} data-faction={player.faction} data-fading={fading}>
         <div className={styles.peekImage}>
-          {character ? <img src={character.portrait.src} alt={`${player.username}'s public teaser`} width={character.portrait.width} height={character.portrait.height} /> : null}
+          <img src={url} alt={`${player.username}'s public teaser`} />
           <span className={styles.peekBadge}>Public teaser</span>
         </div>
         <div className={styles.peekAvatar} aria-hidden={!fading}>

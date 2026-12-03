@@ -8,19 +8,18 @@ import { CloseIcon, EyeIcon, MegaphoneIcon, SendIcon } from '@/components/ui/Ico
 import { LOUNGE } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatAgo, formatShortDuration } from '@/lib/frontier/hooks';
-import { playerById } from '@/lib/frontier/mock';
 import type { LoungeActions } from './LoungeScreen';
 import { Megaphone } from './Megaphone';
 import { useLounge } from './useLounge';
 import styles from './Lounge.module.css';
 
 export function LiveLounge({ actions }: { actions: LoungeActions }) {
-  const { me, players, state } = useFrontier();
-  const { messages, activePin, now, send } = useLounge();
+  const { me, state } = useFrontier();
+  const { messages, activePin, now, send, players, playerById, status } = useLounge();
   const [draft, setDraft] = useState('');
   const feedRef = useRef<HTMLOListElement>(null);
   const online = players.filter((p) => p.online);
-  const renown = Math.min(state.renownMessages, LOUNGE.renownMessagesPerDay);
+  const renown = Math.min(status?.renownMessages.used ?? 0, LOUNGE.renownMessagesPerDay);
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -142,8 +141,8 @@ export function LiveLounge({ actions }: { actions: LoungeActions }) {
 
 /** The lounge's right column, kept beside every lounge tab: who is at the bar, and the Megaphone. */
 export function LoungeSidebar({ actions, onClose }: { actions: LoungeActions; onClose?: () => void }) {
-  const { players, state, peeksLeft, peekLimit, posseOwned } = useFrontier();
-  const { now } = useLounge();
+  const { state, posseOwned } = useFrontier();
+  const { now, players, peeksLeft, peekLimit } = useLounge();
   const online = players.filter((p) => p.online);
 
   return (

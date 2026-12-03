@@ -1,15 +1,31 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
-import { LOUNGE } from '@/lib/frontier/config';
+import { ApiError, api } from '@/lib/api';
+import { type AvatarSkin, type MatchIdentity, themeFromSlug } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { randomBetween, readJson, writeJson } from '@/lib/frontier/hooks';
-import { AMBIENT_CHATTER, INCOMING_INVITE, LOUNGE_MESSAGES, ROOM_REPLIES, playerById } from '@/lib/frontier/mock';
+import { clientId, send as sendEvent, useRealtime } from '@/lib/realtime';
+import type { DrinkInvite, FactionTheme, LoungeMessage, LoungePin, LoungeState, PlayerCard, PrivateMessage, Rank } from '@/lib/types';
+
+/** A player as the lounge screens show them. */
+export interface LoungePlayer {
+  id: string;
+  username: string;
+  faction: FactionTheme;
+  characterSlug: string;
+  rank: Rank;
+  identity: MatchIdentity | null;
+  skin: AvatarSkin | null;
+  online: boolean;
+  verified: boolean;
+  renown: number;
+  hasTeaser: boolean;
+}
 
 export interface ChatMessage {
   id: string;
-  /** 'me' or a mock player id. */
+  /** 'me' or the sender's player id. */
   from: string;
   text: string;
   at: number;
@@ -24,9 +40,8 @@ export interface Invite {
   direction: 'out' | 'in';
   status: InviteStatus;
   createdAt: number;
-  /** Prototype: when the simulated recipient answers, and how. */
-  respondAt?: number;
-  outcome?: 'accepted' | 'declined' | 'ignored';
+  expiresAt: number;
+  roomId: string | null;
 }
 
 export interface Room {
@@ -34,213 +49,363 @@ export interface Room {
   playerId: string;
   open: boolean;
   messages: ChatMessage[];
-  replies: number;
 }
 
 export interface Pin {
+  /** 'me' or the author's player id. */
   from: string;
   text: string;
   until: number;
 }
 
-interface Stored {
+interface LoungeValue {
+  ready: boolean;
+  connected: boolean;
+  now: number;
+  myId: string | null;
+  players: LoungePlayer[];
+  playerById: (id: string) => LoungePlayer | undefined;
   messages: ChatMessage[];
   invites: Invite[];
   rooms: Room[];
-  pin: Pin | null;
+  activePin: Pin | null;
+  blocked: LoungePlayer[];
+  isBlocked: (id: string) => boolean;
   canvasUnlocked: string[];
-}
-
-function seed(now: number): Stored {
-  return {
-    messages: LOUNGE_MESSAGES.map((m) => ({ id: m.id, from: m.playerId, text: m.text, at: now - m.minutesAgo * 60_000 })),
-    invites: [
-      {
-        id: INCOMING_INVITE.id,
-        playerId: INCOMING_INVITE.playerId,
-        direction: 'in',
-        status: 'pending',
-        createdAt: now - INCOMING_INVITE.minutesAgo * 60_000,
-      },
-    ],
-    rooms: [],
-    pin: { from: 'pl-07', text: 'Gamblers ride to Whispering Widows at the stroke of eleven. Bring your stake.', until: now + 2.5 * 60_000 },
-    canvasUnlocked: [],
-  };
-}
-
-interface LoungeValue extends Stored {
-  now: number;
+  status: LoungeState['me'] | null;
+  peeksLeft: number;
+  peekLimit: number;
   send: (text: string) => void;
   sendInRoom: (roomId: string, text: string) => void;
-  inviteForDrink: (playerId: string) => void;
-  respond: (inviteId: string, accept: boolean) => void;
+  respond: (inviteId: string, accept: boolean) => Promise<void>;
   setRoomOpen: (roomId: string, open: boolean) => void;
-  pinMessage: (text: string) => void;
-  activePin: Pin | null;
+  block: (id: string) => Promise<void>;
+  unblock: (id: string) => Promise<void>;
+  /** Returns the teaser link to show for 6 seconds, or null (with a toast) when the peek is refused. */
+  peek: (id: string) => Promise<string | null>;
   inviteStatus: (invite: Invite) => InviteStatus;
+  refresh: () => Promise<void>;
+  refreshStatus: () => Promise<void>;
 }
 
 const LoungeContext = createContext<LoungeValue | null>(null);
 
-/** Chat, drink invites, private rooms and the Megaphone. Saved on this device so a paid pin survives a page change. */
-export function LoungeProvider({ children }: { children: React.ReactNode }) {
-  const { me, isBlocked, recordMessage, state } = useFrontier();
-  const toast = useToast();
-  const key = `solslinger.lounge.${me.walletAddress}`;
-  const [store, setStore] = useState<Stored>(() => readJson<Stored | null>(key, null) ?? seed(Date.now()));
-  const [now, setNow] = useState(() => Date.now());
+const toPlayer = (card: PlayerCard): LoungePlayer => ({
+  id: card.id,
+  username: card.username ?? 'Unnamed drifter',
+  faction: themeFromSlug(card.faction?.slug ?? ''),
+  characterSlug: card.character?.slug ?? '',
+  rank: card.rank,
+  identity: card.identity,
+  skin: card.skin,
+  online: card.online,
+  verified: card.verified,
+  renown: card.renown,
+  hasTeaser: card.hasTeaser,
+});
 
-  useEffect(() => writeJson(key, store), [key, store]);
+const toStatus = (status: DrinkInvite['status']) => status.toLowerCase() as InviteStatus;
+
+/** Chat, drink invites, private rooms, the Megaphone and the block list, all from the server and kept live. */
+export function LoungeProvider({ children }: { children: React.ReactNode }) {
+  const { token } = useFrontier();
+  const toast = useToast();
+  const { socket, connected } = useRealtime(token);
+  const [ready, setReady] = useState(false);
+  const [myId, setMyId] = useState<string | null>(null);
+  const [known, setKnown] = useState<Map<string, LoungePlayer>>(() => new Map());
+  const [directory, setDirectory] = useState<string[]>([]);
+  const [rawMessages, setRawMessages] = useState<LoungeMessage[]>([]);
+  const [pin, setPin] = useState<LoungePin | null>(null);
+  const [status, setStatus] = useState<LoungeState['me'] | null>(null);
+  const [rawInvites, setRawInvites] = useState<DrinkInvite[]>([]);
+  const [roomList, setRoomList] = useState<{ id: string; playerId: string }[]>([]);
+  const [roomMessages, setRoomMessages] = useState<Record<string, PrivateMessage[]>>({});
+  const [closedRooms, setClosedRooms] = useState<ReadonlySet<string>>(() => new Set());
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const myIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  // The room is never silent for long.
+  const remember = useCallback((cards: PlayerCard[]) => {
+    if (!cards.length) return;
+    setKnown((current) => {
+      const next = new Map(current);
+      for (const card of cards) next.set(card.id, toPlayer(card));
+      return next;
+    });
+  }, []);
+
+  const loadRoomState = useCallback(async () => {
+    const state = await api.lounge(token);
+    myIdRef.current = state.me.id;
+    setMyId(state.me.id);
+    remember(state.messages.map((m) => m.from).concat(state.pin ? [state.pin.from] : []));
+    setRawMessages(state.messages);
+    setPin(state.pin);
+    setStatus(state.me);
+  }, [token, remember]);
+
+  const loadDirectory = useCallback(async () => {
+    const { players } = await api.directory(token);
+    remember(players);
+    setDirectory(players.map((p) => p.id));
+  }, [token, remember]);
+
+  const loadRooms = useCallback(async () => {
+    const { rooms } = await api.rooms(token);
+    remember(rooms.map((r) => r.with));
+    setRoomList(rooms.map((r) => ({ id: r.id, playerId: r.with.id })));
+    const entries = await Promise.all(rooms.map(async (r) => [r.id, (await api.roomMessages(token, r.id)).messages] as const));
+    setRoomMessages(Object.fromEntries(entries));
+  }, [token, remember]);
+
+  const loadSocial = useCallback(async () => {
+    const [{ invites }, { blocked }] = await Promise.all([api.drinks(token), api.blocks(token)]);
+    remember(invites.flatMap((i) => [i.from, i.to]).concat(blocked.map((b) => b.player)));
+    setRawInvites(invites);
+    setBlockedIds(blocked.map((b) => b.player.id));
+    await loadRooms();
+  }, [token, remember, loadRooms]);
+
+  const refresh = useCallback(async () => {
+    try {
+      await Promise.all([loadRoomState(), loadDirectory(), loadSocial()]);
+      setReady(true);
+    } catch (err) {
+      toast.show({ tone: 'error', title: 'The lounge did not load', message: (err as Error).message });
+    }
+  }, [loadRoomState, loadDirectory, loadSocial, toast]);
+
+  const refreshStatus = useCallback(async () => {
+    await Promise.all([loadRoomState(), loadSocial()]).catch(() => undefined);
+  }, [loadRoomState, loadSocial]);
+
+  // Load on arrival and after every reconnect (events sent while offline are not replayed).
   useEffect(() => {
-    let index = 0;
-    const timer = window.setInterval(() => {
-      const line = AMBIENT_CHATTER[index % AMBIENT_CHATTER.length];
-      index += 1;
-      setStore((s) => ({
-        ...s,
-        messages: [...s.messages, { id: `amb-${Date.now()}`, from: line.playerId, text: line.text, at: Date.now() }].slice(-80),
-      }));
-    }, 28_000);
+    if (!connected) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading the lounge's server state
+    void refresh();
+  }, [connected, refresh]);
+
+  // Who is online changes all the time; the directory is reloaded every 20 seconds.
+  useEffect(() => {
+    const timer = window.setInterval(() => void loadDirectory().catch(() => undefined), 20_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [loadDirectory]);
 
-  const openRoom = useCallback((s: Stored, playerId: string): Room[] => {
-    const existing = s.rooms.find((r) => r.playerId === playerId);
-    if (existing) return s.rooms.map((r) => (r.playerId === playerId ? { ...r, open: true } : r));
-    const name = playerById(playerId)?.username ?? 'Your guest';
-    return [
-      {
-        id: `room-${playerId}`,
-        playerId,
-        open: true,
-        replies: 0,
-        messages: [{ id: `sys-${Date.now()}`, from: 'system', text: `Private table opened with ${name}. Only the two of you can read this.`, at: Date.now() }],
-      },
-      ...s.rooms,
-    ];
-  }, []);
-
-  // Resolve simulated answers to drink invites.
+  // Live events.
   useEffect(() => {
-    const pending = store.invites.filter((i) => i.direction === 'out' && i.status === 'pending' && i.respondAt && i.outcome !== 'ignored');
-    const timers = pending.map((invite) =>
-      window.setTimeout(
-        () => {
-          const accepted = invite.outcome === 'accepted';
-          setStore((s) => {
-            const next: Stored = {
-              ...s,
-              invites: s.invites.map((i) => (i.id === invite.id ? { ...i, status: accepted ? 'accepted' : 'declined' } : i)),
-            };
-            if (accepted) {
-              next.rooms = openRoom(s, invite.playerId);
-              next.canvasUnlocked = s.canvasUnlocked.includes(invite.playerId) ? s.canvasUnlocked : [...s.canvasUnlocked, invite.playerId];
-            }
-            return next;
-          });
-          const name = playerById(invite.playerId)?.username ?? 'They';
-          toast.show(
-            accepted
-              ? { tone: 'success', eyebrow: 'Drink accepted', title: `${name} raised the glass`, message: 'A private room is open and their Profile Canvas is unlocked.' }
-              : { tone: 'info', eyebrow: 'Drink declined', title: `${name} passed on the drink`, message: 'No hard feelings on the frontier.' },
-          );
-        },
-        Math.max(0, (invite.respondAt ?? 0) - Date.now()),
-      ),
-    );
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [store.invites, openRoom, toast]);
+    if (!socket) return;
+    const onMessage = (message: LoungeMessage) => {
+      remember([message.from]);
+      setRawMessages((list) => (list.some((m) => m.id === message.id) ? list : [...list, message].slice(-100)));
+    };
+    const onPin = () => {
+      void api
+        .loungePin(token)
+        .then(({ pin: next }) => {
+          if (next) remember([next.from]);
+          setPin(next);
+        })
+        .catch(() => undefined);
+    };
+    const onInvite = (invite: DrinkInvite) => {
+      remember([invite.from, invite.to]);
+      const mine = invite.from.id === myIdRef.current;
+      setRawInvites((list) => [invite, ...list.filter((i) => i.id !== invite.id)]);
+      if (!mine && invite.status === 'PENDING') {
+        toast.show({ tone: 'info', eyebrow: 'Private bar invite', title: `${invite.from.username ?? 'Someone'} bought you a drink`, message: 'Answer it under Private Rooms.' });
+      }
+      if (mine && invite.status === 'ACCEPTED') {
+        toast.show({ tone: 'success', eyebrow: 'Drink accepted', title: `${invite.to.username ?? 'They'} raised the glass`, message: 'A private room is open and their Profile Canvas is unlocked.' });
+      }
+      if (mine && invite.status === 'DECLINED') {
+        toast.show({ tone: 'info', eyebrow: 'Drink declined', title: `${invite.to.username ?? 'They'} passed on the drink`, message: 'No hard feelings on the frontier.' });
+      }
+      if (invite.status === 'ACCEPTED') void loadRooms().catch(() => undefined);
+    };
+    const onRoomMessage = (message: PrivateMessage) => {
+      setRoomMessages((current) => {
+        const list = current[message.roomId];
+        if (!list) {
+          void loadRooms().catch(() => undefined);
+          return current;
+        }
+        return list.some((m) => m.id === message.id) ? current : { ...current, [message.roomId]: [...list, message] };
+      });
+      // A new message reopens a room the player had closed.
+      setClosedRooms((closed) => {
+        if (!closed.has(message.roomId)) return closed;
+        const next = new Set(closed);
+        next.delete(message.roomId);
+        return next;
+      });
+    };
+    const onRefresh = () => void refresh();
 
-  const inviteStatus = useCallback(
-    (invite: Invite): InviteStatus =>
-      invite.status === 'pending' && now - invite.createdAt > LOUNGE.drinkInviteTtlMs ? 'expired' : invite.status,
-    [now],
+    socket.on('lounge:message', onMessage);
+    socket.on('lounge:pin', onPin);
+    socket.on('drink:update', onInvite);
+    socket.on('room:message', onRoomMessage);
+    socket.on('lounge:refresh', onRefresh);
+    return () => {
+      socket.off('lounge:message', onMessage);
+      socket.off('lounge:pin', onPin);
+      socket.off('drink:update', onInvite);
+      socket.off('room:message', onRoomMessage);
+      socket.off('lounge:refresh', onRefresh);
+    };
+  }, [socket, token, remember, toast, loadRooms, refresh]);
+
+  const fail = useCallback(
+    (title: string) => (err: unknown) =>
+      toast.show({ tone: 'error', title, message: err instanceof Error ? err.message : 'Try again in a moment.' }),
+    [toast],
   );
 
   const value = useMemo<LoungeValue>(() => {
-    const visible = (id: string) => id === 'me' || id === 'system' || !isBlocked(id);
-    const activePin = store.pin && store.pin.until > now && visible(store.pin.from) ? store.pin : null;
+    const me = (id: string) => (id === myId ? 'me' : id);
+    const blockedSet = new Set(blockedIds);
+    const invites: Invite[] = rawInvites.map((invite) => {
+      const out = invite.from.id === myId;
+      return {
+        id: invite.id,
+        playerId: out ? invite.to.id : invite.from.id,
+        direction: out ? 'out' : 'in',
+        status: toStatus(invite.status),
+        createdAt: Date.parse(invite.createdAt),
+        expiresAt: Date.parse(invite.expiresAt),
+        roomId: invite.roomId,
+      };
+    });
+    const inviteStatus = (invite: Invite): InviteStatus =>
+      invite.status === 'pending' && invite.expiresAt <= now ? 'expired' : invite.status;
+    const peekLimit = status?.peeks.limit ?? 0;
+
     return {
-      ...store,
+      ready,
+      connected,
       now,
-      messages: store.messages.filter((m) => visible(m.from)),
-      invites: store.invites.filter((i) => visible(i.playerId)),
-      rooms: store.rooms.filter((r) => visible(r.playerId)),
-      activePin,
+      myId,
+      players: directory.map((id) => known.get(id)).filter((p): p is LoungePlayer => Boolean(p)),
+      playerById: (id) => known.get(id),
+      messages: rawMessages.map((m) => ({
+        id: String(m.id),
+        from: me(m.from.id),
+        text: m.body,
+        at: Date.parse(m.at),
+        earnedRenown: m.renown > 0,
+      })),
+      invites,
+      rooms: roomList.map((room) => ({
+        id: room.id,
+        playerId: room.playerId,
+        open: !closedRooms.has(room.id),
+        messages: (roomMessages[room.id] ?? []).map((m) => ({ id: String(m.id), from: me(m.from), text: m.body, at: Date.parse(m.at) })),
+      })),
+      activePin: pin && Date.parse(pin.endsAt) > now ? { from: me(pin.from.id), text: pin.message, until: Date.parse(pin.endsAt) } : null,
+      blocked: blockedIds.map((id) => known.get(id)).filter((p): p is LoungePlayer => Boolean(p)),
+      isBlocked: (id) => blockedSet.has(id),
+      // Canvases that opened for the player: drinks they bought that were accepted.
+      canvasUnlocked: invites.filter((i) => i.direction === 'out' && i.status === 'accepted').map((i) => i.playerId),
+      status,
+      peekLimit,
+      peeksLeft: Math.max(0, peekLimit - (status?.peeks.used ?? 0)),
       inviteStatus,
+      refresh,
+      refreshStatus,
       send: (text) => {
-        const earnedRenown = recordMessage();
-        setStore((s) => ({
-          ...s,
-          messages: [...s.messages, { id: `me-${Date.now()}`, from: 'me', text, at: Date.now(), earnedRenown }].slice(-80),
-        }));
-        if (state.renownMessages + 1 === LOUNGE.renownMessagesPerDay) {
-          toast.show({ tone: 'info', title: 'Renown capped for today', message: 'Keep talking: messages still post, they just stop earning Renown.' });
-        }
+        sendEvent<LoungeMessage>(socket, 'lounge:send', { body: text, clientId: clientId() })
+          .then((message) => {
+            setRawMessages((list) => (list.some((m) => m.id === message.id) ? list : [...list, message].slice(-100)));
+            if (message.renown > 0) {
+              setStatus((s) => (s ? { ...s, renownMessages: { ...s.renownMessages, used: s.renownMessages.used + 1 } } : s));
+            }
+          })
+          .catch(fail('Message not sent'));
       },
       sendInRoom: (roomId, text) => {
-        setStore((s) => ({
-          ...s,
-          rooms: s.rooms.map((r) => (r.id === roomId ? { ...r, messages: [...r.messages, { id: `me-${Date.now()}`, from: 'me', text, at: Date.now() }] } : r)),
-        }));
-        // The guest answers after a beat.
-        window.setTimeout(
-          () =>
-            setStore((s) => ({
-              ...s,
-              rooms: s.rooms.map((r) =>
-                r.id === roomId
-                  ? {
-                      ...r,
-                      replies: r.replies + 1,
-                      messages: [...r.messages, { id: `re-${Date.now()}`, from: r.playerId, text: ROOM_REPLIES[r.replies % ROOM_REPLIES.length], at: Date.now() }],
-                    }
-                  : r,
-              ),
-            })),
-          randomBetween([1_200, 2_600]),
-        );
+        sendEvent<PrivateMessage>(socket, 'room:send', { roomId, body: text, clientId: clientId() })
+          .then((message) =>
+            setRoomMessages((current) => {
+              const list = current[roomId] ?? [];
+              return list.some((m) => m.id === message.id) ? current : { ...current, [roomId]: [...list, message] };
+            }),
+          )
+          .catch(fail('Message not sent'));
       },
-      inviteForDrink: (playerId) => {
-        const roll = Math.random();
-        setStore((s) => ({
-          ...s,
-          invites: [
-            {
-              id: `inv-${Date.now()}`,
-              playerId,
-              direction: 'out',
-              status: 'pending',
-              createdAt: Date.now(),
-              respondAt: Date.now() + randomBetween(LOUNGE.simulatedReplyMs),
-              outcome: roll < 0.7 ? 'accepted' : roll < 0.9 ? 'declined' : 'ignored',
-            },
-            ...s.invites,
-          ],
-        }));
+      respond: async (inviteId, accept) => {
+        try {
+          await api.answerDrink(token, inviteId, accept);
+        } catch (err) {
+          fail(accept ? 'Could not accept the drink' : 'Could not decline the drink')(err);
+        }
+        await loadSocial().catch(() => undefined);
       },
-      respond: (inviteId, accept) =>
-        setStore((s) => {
-          const invite = s.invites.find((i) => i.id === inviteId);
-          if (!invite) return s;
-          return {
-            ...s,
-            invites: s.invites.map((i) => (i.id === inviteId ? { ...i, status: accept ? 'accepted' : 'declined' } : i)),
-            rooms: accept ? openRoom(s, invite.playerId) : s.rooms,
-          };
+      setRoomOpen: (roomId, open) =>
+        setClosedRooms((closed) => {
+          const next = new Set(closed);
+          if (open) next.delete(roomId);
+          else next.add(roomId);
+          return next;
         }),
-      setRoomOpen: (roomId, open) => setStore((s) => ({ ...s, rooms: s.rooms.map((r) => (r.id === roomId ? { ...r, open } : r)) })),
-      pinMessage: (text) => setStore((s) => ({ ...s, pin: { from: 'me', text, until: Date.now() + LOUNGE.megaphoneDurationMs } })),
+      block: async (id) => {
+        await api.block(token, id).catch(fail('Could not block that player'));
+        await refresh();
+      },
+      unblock: async (id) => {
+        await api.unblock(token, id).catch(fail('Could not unblock that player'));
+        await refresh();
+      },
+      peek: async (id) => {
+        try {
+          const result = await api.peek(token, id);
+          setStatus((s) => (s ? { ...s, peeks: result.peeks } : s));
+          return result.url;
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'PEEK_LIMIT') {
+            toast.show({
+              tone: 'info',
+              title: 'No peeks left today',
+              message: `You have used all ${peekLimit} teaser peeks. They refill at midnight UTC${peekLimit < 15 ? ', or get 15 a day with the Posse Pass' : ''}.`,
+            });
+          } else if (err instanceof ApiError && err.code === 'NO_TEASER') {
+            toast.show({ tone: 'info', title: 'No teaser photo yet', message: 'This outlaw has not put up a teaser photo.' });
+          } else {
+            fail('Peek not available')(err);
+          }
+          return null;
+        }
+      },
     };
-  }, [store, now, isBlocked, inviteStatus, recordMessage, state.renownMessages, toast, openRoom]);
+  }, [
+    ready,
+    connected,
+    now,
+    myId,
+    directory,
+    known,
+    rawMessages,
+    rawInvites,
+    roomList,
+    roomMessages,
+    closedRooms,
+    pin,
+    blockedIds,
+    status,
+    socket,
+    token,
+    toast,
+    fail,
+    refresh,
+    refreshStatus,
+    loadSocial,
+  ]);
 
   return <LoungeContext.Provider value={value}>{children}</LoungeContext.Provider>;
 }

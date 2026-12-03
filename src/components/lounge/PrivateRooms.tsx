@@ -8,7 +8,6 @@ import { useToast } from '@/components/ui/Toast';
 import { LOUNGE } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatAgo, formatShortDuration } from '@/lib/frontier/hooks';
-import { playerById } from '@/lib/frontier/mock';
 import type { LoungeActions } from './LoungeScreen';
 import { useLounge, type InviteStatus, type Room } from './useLounge';
 import styles from './Lounge.module.css';
@@ -22,7 +21,7 @@ const STATUS_LABEL: Record<InviteStatus, string> = {
 
 function RoomCard({ room }: { room: Room }) {
   const { me } = useFrontier();
-  const { sendInRoom, setRoomOpen, now } = useLounge();
+  const { sendInRoom, setRoomOpen, now, playerById } = useLounge();
   const [draft, setDraft] = useState('');
   const guest = playerById(room.playerId);
   if (!guest) return null;
@@ -75,7 +74,7 @@ function RoomCard({ room }: { room: Room }) {
 }
 
 export function PrivateRooms({ actions }: { actions: LoungeActions }) {
-  const { invites, rooms, inviteStatus, respond, setRoomOpen, now } = useLounge();
+  const { invites, rooms, inviteStatus, respond, setRoomOpen, now, playerById } = useLounge();
   const toast = useToast();
   const [drinksOpen, setDrinksOpen] = useState(false);
   const open = rooms.filter((r) => r.open);
@@ -163,13 +162,13 @@ export function PrivateRooms({ actions }: { actions: LoungeActions }) {
                       </button>
                       <span className={f.fine}>
                         Sent you a drink · {formatAgo(now - invite.createdAt)}
-                        {status === 'pending' ? ` · expires in ${formatShortDuration(invite.createdAt + LOUNGE.drinkInviteTtlMs - now)}` : ''}
+                        {status === 'pending' ? ` · expires in ${formatShortDuration(invite.expiresAt - now)}` : ''}
                       </span>
                       {status === 'pending' ? (
                         <div className={f.row}>
                           <Button
                             onClick={() => {
-                              respond(invite.id, true);
+                              void respond(invite.id, true);
                               setDrinksOpen(false);
                               actions.serve({ playerId: player.id, direction: 'in' });
                               toast.show({ tone: 'success', title: `Room open with ${player.username}`, message: 'They can now see your Profile Canvas.' });
@@ -177,7 +176,7 @@ export function PrivateRooms({ actions }: { actions: LoungeActions }) {
                           >
                             Accept
                           </Button>
-                          <Button variant="ghost" onClick={() => respond(invite.id, false)}>
+                          <Button variant="ghost" onClick={() => void respond(invite.id, false)}>
                             Decline
                           </Button>
                         </div>
@@ -222,7 +221,7 @@ export function PrivateRooms({ actions }: { actions: LoungeActions }) {
                       </span>
                       <span className={f.fine}>
                         {formatAgo(now - invite.createdAt)}
-                        {status === 'pending' ? ` · expires in ${formatShortDuration(invite.createdAt + LOUNGE.drinkInviteTtlMs - now)}` : ''}
+                        {status === 'pending' ? ` · expires in ${formatShortDuration(invite.expiresAt - now)}` : ''}
                       </span>
                       <div className={f.row}>
                         <span className={styles.statusPill} data-status={status}>

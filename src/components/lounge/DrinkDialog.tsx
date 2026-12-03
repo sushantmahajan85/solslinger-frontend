@@ -6,7 +6,6 @@ import { Dialog } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { LOUNGE } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { playerById } from '@/lib/frontier/mock';
 import { formatUsd } from '@/lib/format';
 import { useLounge } from './useLounge';
 import styles from './Lounge.module.css';
@@ -14,7 +13,7 @@ import styles from './Lounge.module.css';
 /** Step 1 of the drink flow: say what the $2 buys, then hand over to the shared payment dialog. */
 export function DrinkDialog({ playerId, onClose, onSent }: { playerId: string; onClose: () => void; onSent: () => void }) {
   const { priceOf, pay } = useFrontier();
-  const { inviteForDrink } = useLounge();
+  const { playerById, refreshStatus } = useLounge();
   const toast = useToast();
   const player = playerById(playerId);
   const price = priceOf('DRINK');
@@ -23,6 +22,8 @@ export function DrinkDialog({ playerId, onClose, onSent }: { playerId: string; o
   const confirm = () => {
     onClose();
     pay('DRINK', {
+      // The server checks the recipient and sends them the invite once the payment settles.
+      params: { recipient: player.id },
       context: (
         <div className={styles.drinkContext}>
           <Avatar slug={player.characterSlug} faction={player.faction} name={player.username} size={40} />
@@ -32,7 +33,7 @@ export function DrinkDialog({ playerId, onClose, onSent }: { playerId: string; o
         </div>
       ),
       onSettled: () => {
-        inviteForDrink(player.id);
+        void refreshStatus();
         toast.show({ tone: 'success', eyebrow: 'Drink sent', title: `Invite on its way to ${player.username}`, message: 'Track it under Private Rooms.' });
         onSent();
       },
@@ -74,7 +75,6 @@ export function DrinkDialog({ playerId, onClose, onSent }: { playerId: string; o
           <span>Unanswered invites expire after {Math.round(LOUNGE.drinkInviteTtlMs / 60_000)} minutes.</span>
         </li>
       </ul>
-      <p className={f.prototype}>Prototype: the recipient&apos;s answer is simulated a few seconds after payment.</p>
     </Dialog>
   );
 }

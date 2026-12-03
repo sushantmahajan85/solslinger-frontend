@@ -4,8 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ConfirmDialog, PageHeader, Tabs, tabPanelProps, type TabDef } from '@/components/frontier/ui';
 import { MoreIcon } from '@/components/ui/Icons';
 import { useToast } from '@/components/ui/Toast';
-import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { playerById } from '@/lib/frontier/mock';
 import { BlockList } from './BlockList';
 import { Directory } from './Directory';
 import { DrinkDialog } from './DrinkDialog';
@@ -32,12 +30,11 @@ export interface LoungeActions {
 }
 
 function LoungeInner() {
-  const { takePeek, peekLimit, block: blockPlayer, state } = useFrontier();
-  const { rooms, invites, inviteStatus } = useLounge();
+  const { rooms, invites, inviteStatus, peek, block: blockPlayer, blocked, playerById } = useLounge();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('lounge');
   const [sheetId, setSheetId] = useState<string | null>(null);
-  const [peekId, setPeekId] = useState<string | null>(null);
+  const [peekShown, setPeekShown] = useState<{ id: string; url: string } | null>(null);
   const [drinkId, setDrinkId] = useState<string | null>(null);
   const [blockId, setBlockId] = useState<string | null>(null);
   const [canvasFor, setCanvasFor] = useState<string | 'me'>('me');
@@ -84,16 +81,11 @@ function LoungeInner() {
       setBarOpen(false);
       setSheetId(id);
     },
+    // The server counts the peek and hands back a link that works for a few seconds.
     peek: (id) => {
-      if (!takePeek()) {
-        toast.show({
-          tone: 'info',
-          title: 'No peeks left today',
-          message: `You have used all ${peekLimit} teaser peeks. They refill at midnight UTC${peekLimit < 15 ? ', or get 15 a day with the Posse Pass' : ''}.`,
-        });
-        return;
-      }
-      setPeekId(id);
+      void peek(id).then((url) => {
+        if (url) setPeekShown({ id, url });
+      });
     },
     buyDrink: (id) => {
       setSheetId(null);
@@ -118,7 +110,7 @@ function LoungeInner() {
     { id: 'directory', label: 'Player Directory', shortLabel: 'Directory' },
     { id: 'rooms', label: 'Private Rooms', shortLabel: 'Rooms', count: rooms.filter((r) => r.open).length + incoming },
     { id: 'canvas', label: 'Profile Canvas', shortLabel: 'Canvas' },
-    { id: 'blocked', label: 'Block List', shortLabel: 'Blocked', count: state.blocked.length },
+    { id: 'blocked', label: 'Block List', shortLabel: 'Blocked', count: blocked.length },
   ];
   const blockTarget = blockId ? playerById(blockId) : null;
 
@@ -185,7 +177,7 @@ function LoungeInner() {
       </div>
 
       <PlayerSheet playerId={sheetId} onClose={() => setSheetId(null)} actions={actions} />
-      {peekId ? <FlashPeek playerId={peekId} onDone={() => setPeekId(null)} /> : null}
+      {peekShown ? <FlashPeek playerId={peekShown.id} url={peekShown.url} onDone={() => setPeekShown(null)} /> : null}
       {drinkId ? (
         <DrinkDialog
           playerId={drinkId}
@@ -205,7 +197,7 @@ function LoungeInner() {
         danger
         onClose={() => setBlockId(null)}
         onConfirm={() => {
-          if (blockId) blockPlayer(blockId);
+          if (blockId) void blockPlayer(blockId);
           toast.show({ tone: 'success', title: `${blockTarget?.username} is blocked`, message: 'You will no longer see each other anywhere in the Territories.' });
           setBlockId(null);
         }}
