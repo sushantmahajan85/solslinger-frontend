@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { api } from '@/lib/api';
+import { useSession } from '@/lib/session';
 import { explorerTxUrl } from '@/lib/config';
 import { formatUsd, shortAddress } from '@/lib/format';
 import { confirmPayment, errorMessage, signPayment } from '@/lib/slingerPay';
-import type { Payment, PaymentCatalog } from '@/lib/types';
+import { isOnChain, type Payment, type PaymentCatalog } from '@/lib/types';
 import { SplitList } from './Split';
 import styles from './Bank.module.css';
 
@@ -39,13 +40,15 @@ export function PayDialog({
   context?: React.ReactNode;
 }) {
   const wallet = useWallet();
+  const { setProfile } = useSession();
   const [stage, setStage] = useState<Stage>('review');
   const [error, setError] = useState<string | null>(null);
   // Kept after a failed confirmation so "try again" reuses the signature instead of charging again.
   const [signed, setSigned] = useState<{ paymentId: string; signature: string } | null>(null);
   const [receipt, setReceipt] = useState<Payment | null>(null);
   const busy = (stage === 'signing' || stage === 'confirming') && !error;
-  const devnet = catalog.mode === 'devnet';
+  const onChain = isOnChain(catalog.mode);
+  const mainnet = catalog.mode === 'mainnet';
 
   const pay = async () => {
     setError(null);
@@ -59,10 +62,20 @@ export function PayDialog({
         setSigned(current);
       }
       setStage('confirming');
-      const settled = await confirmPayment(token, current.paymentId, current.signature);
+      // About 90 s on mainnet (finalized blocks), 40 s elsewhere. A slower payment finishes on the next visit.
+      const settled = await confirmPayment(token, current.paymentId, current.signature, {
+        attempts: mainnet ? 45 : 20,
+      });
       setReceipt(settled);
       setStage('settled');
       onSettled?.(settled);
+      // The pass lives on the profile: refresh it so every screen sees it at once.
+      if (settled.action === 'POSSE_PASS') {
+        await api
+          .me(token)
+          .then(({ profile }) => setProfile(profile))
+          .catch(() => undefined);
+      }
       await refresh();
     } catch (err) {
       setError(errorMessage(err));
@@ -70,8 +83,8 @@ export function PayDialog({
   };
 
   const steps: [Stage, string][] = [
-    ['signing', devnet ? 'Sign in wallet' : 'Sandbox signature'],
-    ['confirming', devnet ? 'Verify on devnet' : 'Verify'],
+    ['signing', onChain ? 'Sign in wallet' : 'Sandbox signature'],
+    ['confirming', mainnet ? 'Verify on Solana' : onChain ? 'Verify on devnet' : 'Verify'],
     ['settled', 'Settle and split'],
   ];
 
@@ -80,7 +93,7 @@ export function PayDialog({
       open
       onClose={onClose}
       locked={busy}
-      eyebrow={devnet ? 'Devnet payment' : 'Simulated purchase'}
+      eyebrow={mainnet ? 'Payment' : onChain ? 'Devnet payment' : 'Simulated purchase'}
       title={action.label}
       footer={
         stage === 'settled' ? (
@@ -91,7 +104,7 @@ export function PayDialog({
               Cancel
             </Button>
             <Button onClick={() => void pay()} loading={busy} loadingLabel="Working">
-              {error ? 'Try again' : devnet ? 'Approve in wallet' : 'Pay now'}
+              {error ? 'Try again' : onChain ? 'Approve in wallet' : 'Pay now'}
             </Button>
           </>
         )
@@ -123,13 +136,17 @@ export function PayDialog({
         {error ? (
           <p className={styles.error} role="alert">
             {error}
-            {signed ? ' Your signature is saved; trying again will not charge you twice.' : ''}
+            {signed
+              ? mainnet
+                ? ' Your payment is saved and will finish on its own; trying again will not charge you twice.'
+                : ' Your signature is saved; trying again will not charge you twice.'
+              : ''}
           </p>
         ) : null}
 
         <SplitList split={catalog.split} legs={receipt?.legs ?? action.legs} symbol={catalog.token.symbol} />
         <p className={styles.fine}>
-          {devnet
+          {onChain
             ? 'The full amount goes to the founder vault'
             : 'Simulated: no tokens leave your wallet. In the live game the full amount goes to the studio treasury'}
           {catalog.vaultAddress ? ` (${shortAddress(catalog.vaultAddress)})` : ''}. The split is recorded, not executed
@@ -138,7 +155,7 @@ export function PayDialog({
 
         {receipt?.txSignature ? (
           <p className={styles.signature}>
-            {receipt.mode === 'devnet' ? (
+            {isOnChain(receipt.mode) ? (
               <a href={explorerTxUrl(receipt.txSignature)} target="_blank" rel="noreferrer">
                 View on Solana Explorer
               </a>

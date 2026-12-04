@@ -32,37 +32,53 @@ const STEPS = [
 ] as const;
 
 export function PosseNotice() {
-  const { token } = useSession();
+  const { token, profile } = useSession();
   const toast = useToast();
   const [hot, setHot] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [paying, setPaying] = useState(false);
   const [catalog, setCatalog] = useState<PaymentCatalog | null>(null);
-  const [owned, setOwned] = useState(false);
+  // Fallback for an API without profile.pass: a settled pass receipt.
+  const [paidPass, setPaidPass] = useState(false);
+  const owned = profile?.pass?.owned ?? paidPass;
 
   const posse = catalog?.actions.find((action) => action.id === 'POSSE_PASS');
   const last = STEPS.length - 1;
   const current = STEPS[step];
   const price = posse ? formatUsd(posse.usdCents) : '$10';
 
-  const load = useCallback(async () => {
-    if (!token) return;
+  const fetchBank = useCallback(async () => {
+    if (!token) return null;
     const [{ payments }, nextCatalog] = await Promise.all([api.payments(token), api.paymentCatalog(token)]);
-    setCatalog(nextCatalog);
-    setOwned(payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED'));
+    return {
+      catalog: nextCatalog,
+      paidPass: payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED'),
+    };
   }, [token]);
+
+  const load = useCallback(async () => {
+    const next = await fetchBank();
+    if (!next) return;
+    setCatalog(next.catalog);
+    setPaidPass(next.paidPass);
+  }, [fetchBank]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!token) return;
-    void load().catch(() => {
-      if (!cancelled) setCatalog(null);
-    });
+    fetchBank()
+      .then((next) => {
+        if (cancelled || !next) return;
+        setCatalog(next.catalog);
+        setPaidPass(next.paidPass);
+      })
+      .catch(() => {
+        if (!cancelled) setCatalog(null);
+      });
     return () => {
       cancelled = true;
     };
-  }, [token, load]);
+  }, [fetchBank]);
 
   const open = () => {
     if (owned) {
@@ -197,7 +213,8 @@ export function PosseNotice() {
             await load().catch(() => undefined);
           }}
           onSettled={() => {
-            setOwned(true);
+            // PayDialog also refreshes the session profile, which carries the pass from now on.
+            setPaidPass(true);
             toast.show({
               tone: 'success',
               eyebrow: 'Posse Pass',

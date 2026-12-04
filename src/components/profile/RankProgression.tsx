@@ -119,8 +119,8 @@ export function RankProgression() {
           current={me.rank}
           note={
             slingerUsd === null
-              ? paymentCatalog?.mode === 'devnet'
-                ? 'Your $SLINGER balance could not be read from devnet; counted as $0 for now.'
+              ? paymentCatalog?.mode === 'devnet' || paymentCatalog?.mode === 'mainnet'
+                ? 'Your $SLINGER balance could not be read from Solana; counted as $0 for now.'
                 : 'Sandbox mode holds no $SLINGER, so this path reads $0.'
               : `Valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLINGER (mock price while no pool exists).`
           }

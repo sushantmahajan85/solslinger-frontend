@@ -29,7 +29,11 @@ export function CounterTab({ data, token }: { data: BankData; token: string }) {
           <h2 id="split-heading" className={styles.cardTitle}>
             Where every payment goes
           </h2>
-          <span className={styles.fine}>Burn and swaps are simulated</span>
+          <span className={styles.fine}>
+            {catalog.mode === 'mainnet'
+              ? 'The full amount goes to the founder vault; each share is recorded'
+              : 'Burn and swaps are simulated'}
+          </span>
         </div>
         <SplitBar split={catalog.split} />
       </section>

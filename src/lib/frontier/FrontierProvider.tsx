@@ -6,7 +6,17 @@ import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { formatCredits } from '@/lib/format';
 import { fetchTokenBalance } from '@/lib/slingerPay';
-import type { Character, FactionTheme, PaidActionId, Payment, PaymentCatalog, Profile, Rank, WalletSummary } from '@/lib/types';
+import {
+  type Character,
+  type FactionTheme,
+  isOnChain,
+  type PaidActionId,
+  type Payment,
+  type PaymentCatalog,
+  type Profile,
+  type Rank,
+  type WalletSummary,
+} from '@/lib/types';
 import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
 import { higherRank, pathProgress, readJson, useCharacterCatalog, utcDayKey, writeJson, type CharacterCatalog } from './hooks';
 import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
@@ -195,8 +205,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     };
   }, [token]);
 
-  // $SLINGER held, read straight from devnet; sandbox mode holds no tokens.
-  const mint = paymentCatalog?.mode === 'devnet' ? paymentCatalog.token.mint : null;
+  // $SLINGER held, read straight from the chain; sandbox mode holds no tokens.
+  const mint = isOnChain(paymentCatalog?.mode) ? paymentCatalog.token.mint : null;
   const decimals = paymentCatalog?.token.decimals ?? 0;
   useEffect(() => {
     if (!mint) return;
@@ -212,8 +222,10 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
   }, [mint, decimals, profile.walletAddress, payments.length]);
 
   const slingerUsd = slingerHeld !== null && paymentCatalog ? Number(slingerHeld) * paymentCatalog.priceUsd : null;
+  // The API's record is the truth. The receipts check only covers an API that predates profile.pass.
   const posseOwned =
-    state.posseLocal || payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED');
+    profile.pass?.owned ??
+    payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED');
 
   const characterBySlug = useCallback((slug: string) => characters?.bySlug.get(slug) ?? null, [characters]);
 
@@ -254,6 +266,19 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         toast.show({ tone: 'error', title: 'The counter is closed', message: 'Paid actions are not switched on yet.' });
         return;
       }
+      // On real money, only the Posse Pass unlocks anything yet; the other actions arrive with later modules.
+      if (paymentCatalog.mode === 'mainnet' && id !== 'POSSE_PASS') {
+        toast.show({
+          tone: 'info',
+          title: `${PAID_ACTION_FALLBACK[id].label} is coming soon`,
+          message: 'Only the Posse Pass can be bought with $SLINGER for now.',
+        });
+        return;
+      }
+      if (id === 'POSSE_PASS' && posseOwned) {
+        toast.show({ tone: 'success', title: 'You already hold the Posse Pass', message: 'It is yours for good.' });
+        return;
+      }
       const action = paymentCatalog.actions.find((a) => a.id === id);
       if (!action) {
         toast.show({ tone: 'error', title: 'Not for sale yet', message: `${PAID_ACTION_FALLBACK[id].label} is not in the catalog.` });
@@ -261,7 +286,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
       }
       setPaying({ action, ...options });
     },
-    [paymentCatalog, toast],
+    [paymentCatalog, toast, posseOwned],
   );
 
   /* ---- prototype actions ---- */
@@ -385,17 +410,14 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
           token={token}
           refresh={refreshBank}
           onClose={() => setPaying(null)}
-          onSettled={(payment) => {
-            if (payment.action === 'POSSE_PASS') update(() => ({ posseLocal: true }));
-            paying.onSettled?.(payment);
-          }}
+          onSettled={(payment) => paying.onSettled?.(payment)}
           context={
             <div className={styles.payContext}>
               {paying.context}
               <p className={styles.payBalance}>
                 <span>Your wallet</span>
                 <strong>
-                  {paymentCatalog.mode === 'devnet'
+                  {isOnChain(paymentCatalog.mode)
                     ? slingerHeld !== null
                       ? `${slingerHeld} ${paymentCatalog.token.symbol}`
                       : 'Reading balance…'
