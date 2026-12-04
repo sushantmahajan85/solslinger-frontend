@@ -97,7 +97,7 @@ export function BankScreen() {
                 {mode ? <span className={styles.network}>{mode === 'devnet' ? 'Devnet test funds' : 'Sandbox mode'}</span> : null}
               </div>
               <div role="tabpanel" id="bank-panel" aria-labelledby={`tab-${tab}`} className={styles.panel}>
-                {tab === 'counter' ? <CounterTab data={data} token={token} refresh={refresh} /> : null}
+                {tab === 'counter' ? <CounterTab data={data} token={token} /> : null}
                 {tab === 'receipts' ? <ReceiptsTab data={data} /> : null}
                 {tab === 'ledger' ? <LedgerTab data={data} /> : null}
                 {tab === 'proof' ? <ProofTab data={data} token={token} refresh={refresh} /> : null}
