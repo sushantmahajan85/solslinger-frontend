@@ -49,7 +49,12 @@ export interface WalletSummary {
   drop: {
     day: string;
     rank: Rank;
+    /** What a claim pays now (every missed day included), or the next day's drop while nothing is due. */
     amount: number;
+    /** One day's drop at the current rank. */
+    perDay?: number;
+    /** Uncollected days the next claim pays for, oldest first. Missed days stack. */
+    days?: string[];
     claimable: boolean;
     blocked: 'FIRST_DAY' | 'CLAIMED' | null;
     nextClaimAt: string | null;

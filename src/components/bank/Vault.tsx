@@ -169,6 +169,7 @@ function Countdown({ until, onDone }: { until: string; onDone: () => void }) {
 /** Balance, daily drop and rank ladder: visible above every tab. */
 export function VaultHero({ data, token, refresh }: { data: BankData; token: string; refresh: () => Promise<void> }) {
   const { wallet, drop, dropTable } = data.summary;
+  const stacked = drop.days?.length ?? 1;
   const toast = useToast();
   const [claiming, setClaiming] = useState(false);
   const myRank = dropTable.findIndex((row) => row.rank === drop.rank);
@@ -226,9 +227,14 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
             </h2>
             <strong className={styles.dropAmount}>+{formatCredits(drop.amount)} AC</strong>
           </div>
+          {drop.claimable && stacked > 1 ? (
+            <p className={styles.note}>
+              {stacked} days stacked · {formatCredits(drop.perDay ?? drop.amount / stacked)} AC each
+            </p>
+          ) : null}
           {drop.claimable ? (
             <Button onClick={() => void claim()} loading={claiming} loadingLabel="Collecting" fullWidth>
-              Collect today’s drop
+              {stacked > 1 ? `Collect ${stacked} days` : 'Collect today’s drop'}
             </Button>
           ) : (
             <p className={styles.note}>
@@ -238,7 +244,7 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
             </p>
           )}
           {drop.nextClaimAt ? <Countdown until={drop.nextClaimAt} onDone={refresh} /> : null}
-          <p className={styles.fine}>One per wallet per day (UTC), from Day 2.</p>
+          <p className={styles.fine}>One per wallet per day (UTC), from Day 2. Missed days stack until you collect.</p>
         </div>
       </section>
 
