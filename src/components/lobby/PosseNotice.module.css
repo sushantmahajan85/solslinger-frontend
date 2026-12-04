@@ -1,0 +1,358 @@
+/* Whiskey + pass lying on the bar wood — not a casino table, not a station plaque. */
+.notice {
+  position: absolute;
+  left: 22.6%;
+  top: 47.6%;
+  z-index: 4;
+  width: 16.2%;
+  height: 16.2%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-1);
+  cursor: pointer;
+  container-type: size;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shadow {
+  position: absolute;
+  left: 62%;
+  right: 4%;
+  bottom: 3%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, rgba(4, 2, 1, 0.88), rgba(4, 2, 1, 0.3) 50%, transparent 74%);
+  filter: blur(2.5px);
+  transform: scaleY(0.4);
+}
+
+.coaster {
+  position: absolute;
+  left: 66%;
+  bottom: 4.5%;
+  z-index: 1;
+  width: 26%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 214, 130, 0.55), rgba(229, 199, 127, 0.12) 55%, transparent 72%);
+  transform: scaleY(0.38);
+  filter: blur(2px);
+}
+
+.drink {
+  position: absolute;
+  right: 2%;
+  bottom: 6.5%;
+  z-index: 2;
+  width: 28%;
+  aspect-ratio: 276 / 624;
+  transform-origin: 50% 100%;
+  animation: sway 2.4s var(--ease-in-out) infinite;
+}
+
+.glass {
+  position: absolute;
+  inset: 0;
+  background: url('/scene/barmaid-glass.webp') center bottom / contain no-repeat;
+  filter: sepia(0.04) saturate(1.22) brightness(1.16) contrast(1.1)
+    drop-shadow(0 0 8px rgba(255, 220, 140, 0.85)) drop-shadow(0 0 20px rgba(229, 199, 127, 0.6));
+  animation: amber 2.6s var(--ease-in-out) infinite;
+}
+
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  transform: scaleY(-0.2);
+  transform-origin: 50% 100%;
+  opacity: 0.42;
+  filter: blur(1px) brightness(1.15);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 62%);
+  mask-image: linear-gradient(180deg, #000, transparent 62%);
+  pointer-events: none;
+}
+
+.glassShine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(118deg, transparent 36%, rgba(255, 244, 214, 0.55) 50%, transparent 64%) 160% 0 / 220% 100%
+    no-repeat;
+  -webkit-mask: url('/scene/barmaid-glass.webp') center bottom / contain no-repeat;
+  mask: url('/scene/barmaid-glass.webp') center bottom / contain no-repeat;
+  animation: foil 3.8s var(--ease-in-out) infinite;
+}
+
+.tip {
+  position: absolute;
+  left: 30%;
+  bottom: 40%;
+  z-index: 6;
+  padding: 0.28em 0.55em;
+  border: 1px solid #e9d29a;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 70%, #a8854a 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 214, 0.55) inset,
+    0 4px 10px rgba(0, 0, 0, 0.45);
+  color: var(--text-on-accent);
+  font-family: var(--font-ui);
+  font-size: clamp(9px, min(0.55cqw, 0.95cqh), 12px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: tip-bounce 1.6s var(--ease-in-out) infinite;
+}
+
+.tip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 5px solid transparent;
+  border-top-color: #a8854a;
+  translate: -50% 0;
+}
+
+.pass {
+  position: absolute;
+  left: 0;
+  bottom: 6%;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.4em;
+  width: 64%;
+  padding: 0.55em 0.8em 0.5em 0.55em;
+  overflow: hidden;
+  color: var(--text-on-accent);
+  border: 1px solid #e9d29a;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 55%, #a8854a 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 214, 0.55) inset,
+    0 -1px 0 rgba(80, 56, 20, 0.6) inset,
+    0 2px 4px rgba(0, 0, 0, 0.5);
+  font-size: clamp(11px, min(0.72cqw, 1.2cqh), 20px);
+  transform: perspective(480px) rotateX(34deg) rotateZ(-5deg);
+  transform-origin: 50% 100%;
+  animation: fidget 2.2s var(--ease-in-out) infinite;
+}
+
+.foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(118deg, transparent 38%, rgba(255, 236, 190, 0.22) 50%, transparent 62%) 160% 0 / 240% 100%
+    no-repeat;
+  animation: foil 6s var(--ease-in-out) infinite;
+}
+
+.seal {
+  display: grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  color: var(--text-on-accent);
+}
+
+.legend {
+  display: grid;
+  gap: 0.12em;
+  min-width: 0;
+  text-align: left;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 0.95em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+  color: var(--text-on-accent);
+}
+
+.meta {
+  font-size: 0.52em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5c4318;
+}
+
+.notice:hover .pass,
+.notice[data-active] .pass,
+.notice:focus-visible .pass {
+  background: linear-gradient(180deg, #f0d695 0%, #d2ae66 55%, #b18e50 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 214, 0.65) inset,
+    0 -1px 0 rgba(80, 56, 20, 0.6) inset,
+    0 0 18px color-mix(in srgb, var(--gold-bright) 45%, transparent);
+}
+
+.notice:hover .tip,
+.notice[data-active] .tip,
+.notice:focus-visible .tip {
+  background: linear-gradient(180deg, #f0d695 0%, #d2ae66 70%, #b18e50 100%);
+}
+
+.notice:hover .glass,
+.notice[data-active] .glass,
+.notice:focus-visible .glass {
+  filter: sepia(0.02) saturate(1.25) brightness(1.22) contrast(1.1)
+    drop-shadow(0 0 10px rgba(255, 230, 160, 0.9)) drop-shadow(0 0 22px rgba(229, 199, 127, 0.6));
+}
+
+.notice:focus-visible {
+  outline: none;
+}
+
+.notice[data-owned] .meta {
+  color: #3a2a10;
+}
+
+.tour {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dots {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dots li {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.dots li[data-on] {
+  background: var(--gold-bright);
+  box-shadow: 0 0 8px rgba(229, 199, 127, 0.6);
+}
+
+.copy {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.benefits {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefits li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: var(--space-3);
+  align-items: start;
+  color: var(--gold);
+}
+
+.benefits span {
+  display: grid;
+  gap: 2px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.benefits strong {
+  color: var(--text-1);
+  font-weight: 700;
+}
+
+.fine,
+.payNote {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+@keyframes amber {
+  0%,
+  100% {
+    filter: sepia(0.04) saturate(1.22) brightness(1.16) contrast(1.1)
+      drop-shadow(0 0 8px rgba(255, 220, 140, 0.85)) drop-shadow(0 0 20px rgba(229, 199, 127, 0.6));
+  }
+  50% {
+    filter: sepia(0) saturate(1.32) brightness(1.28) contrast(1.12)
+      drop-shadow(0 0 14px rgba(255, 240, 190, 1)) drop-shadow(0 0 28px rgba(229, 199, 127, 0.75));
+  }
+}
+
+@keyframes foil {
+  0%,
+  30% {
+    background-position: 160% 0;
+  }
+  62%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+@keyframes fidget {
+  0%,
+  100% {
+    transform: perspective(480px) rotateX(34deg) rotateZ(-5deg) translate3d(0, 0, 0);
+  }
+  22% {
+    transform: perspective(480px) rotateX(35deg) rotateZ(-7.5deg) translate3d(-2px, -2px, 0);
+  }
+  48% {
+    transform: perspective(480px) rotateX(33deg) rotateZ(-2.5deg) translate3d(2px, 0, 0);
+  }
+  74% {
+    transform: perspective(480px) rotateX(34.5deg) rotateZ(-6.5deg) translate3d(-1px, -2px, 0);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.4deg) translateY(0);
+  }
+  40% {
+    transform: rotate(3deg) translateY(-3px);
+  }
+  68% {
+    transform: rotate(-1.2deg) translateY(-1px);
+  }
+}
+
+@keyframes tip-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drink,
+  .glass,
+  .glassShine,
+  .foil,
+  .pass,
+  .tip {
+    animation: none;
+  }
+}

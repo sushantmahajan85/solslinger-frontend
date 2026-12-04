@@ -13,5 +13,13 @@ export const SOLANA_RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https:/
 // Pointing the RPC at devnet (for the devnet demo mode) also points Explorer links at devnet.
 const ON_DEVNET = /devnet/i.test(SOLANA_RPC_URL);
 
-export const explorerTxUrl = (signature: string) =>
-  `https://explorer.solana.com/tx/${signature}${ON_DEVNET ? '?cluster=devnet' : ''}`;
+// Dev branch only: when the API runs with DEVNET=true its payments are in 'devnet' mode, and those transfers
+// go through devnet whatever NEXT_PUBLIC_SOLANA_RPC_URL says. Nothing to configure on the frontend.
+const DEVNET_RPC_URL = 'https://api.devnet.solana.com';
+
+/** The RPC a payment of this mode must use. */
+export const rpcFor = (mode?: string | null): string =>
+  mode === 'devnet' && !ON_DEVNET ? DEVNET_RPC_URL : SOLANA_RPC_URL;
+
+export const explorerTxUrl = (signature: string, mode?: string | null) =>
+  `https://explorer.solana.com/tx/${signature}${ON_DEVNET || mode === 'devnet' ? '?cluster=devnet' : ''}`;

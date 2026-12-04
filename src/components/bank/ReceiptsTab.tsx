@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { StatePanel } from '@/components/ui/Status';
 import { explorerTxUrl } from '@/lib/config';
 import { formatDateTime, formatUnits, formatUsd } from '@/lib/format';
+import { isOnChain } from '@/lib/types';
 import { SPLIT_COLORS, SplitList } from './Split';
 import type { BankData } from './useBankData';
 import styles from './Bank.module.css';
@@ -75,8 +76,8 @@ export function ReceiptsTab({ data }: { data: BankData }) {
                 <SplitList split={catalog.split} legs={payment.legs} symbol={symbol} />
                 {payment.txSignature ? (
                   <p className={styles.signature}>
-                    {payment.mode === 'devnet' ? (
-                      <a href={explorerTxUrl(payment.txSignature)} target="_blank" rel="noreferrer">
+                    {isOnChain(payment.mode) ? (
+                      <a href={explorerTxUrl(payment.txSignature, payment.mode)} target="_blank" rel="noreferrer">
                         View on Solana Explorer
                       </a>
                     ) : (

@@ -10,10 +10,11 @@ import { formatDateTime, formatUsd } from '@/lib/format';
 import styles from './Profile.module.css';
 
 export function PossePass() {
-  const { posseOwned, priceOf, pay, payments, me } = useFrontier();
+  const { posseOwned, priceOf, pay, payments, me, profile } = useFrontier();
   const toast = useToast();
   const price = priceOf('POSSE_PASS');
   const receipt = payments.find((p) => p.action === 'POSSE_PASS' && p.status === 'SETTLED');
+  const grantedAt = profile.pass?.grantedAt ?? receipt?.settledAt ?? null;
 
   const buy = () =>
     pay('POSSE_PASS', {
@@ -50,7 +51,7 @@ export function PossePass() {
         {posseOwned ? (
           <p className={styles.passOwned}>
             <CheckIcon size={16} strokeWidth={2.5} /> Owned
-            {receipt?.settledAt ? ` since ${formatDateTime(receipt.settledAt)}` : ''}
+            {grantedAt ? ` since ${formatDateTime(grantedAt)}` : ''}
           </p>
         ) : (
           <Button size="lg" fullWidth onClick={buy}>

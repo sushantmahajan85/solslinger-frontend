@@ -49,7 +49,12 @@ export interface WalletSummary {
   drop: {
     day: string;
     rank: Rank;
+    /** What a claim pays now (every missed day included), or the next day's drop while nothing is due. */
     amount: number;
+    /** One day's drop at the current rank. */
+    perDay?: number;
+    /** Uncollected days the next claim pays for, oldest first. Missed days stack. */
+    days?: string[];
     claimable: boolean;
     blocked: 'FIRST_DAY' | 'CLAIMED' | null;
     nextClaimAt: string | null;
@@ -68,7 +73,17 @@ export interface LedgerEntry {
 
 export type PaidActionId = 'POSSE_PASS' | 'SYNDICATE_PARDON' | 'DRINK' | 'MEGAPHONE_PIN';
 export type SplitLegId = 'BURN' | 'USDY' | 'PAXG' | 'SOL' | 'REWARD_POOL';
-export type PaymentMode = 'mock' | 'devnet';
+export type PaymentMode = 'mock' | 'devnet' | 'mainnet';
+
+/** Real token transfers verified on-chain (devnet test tokens or mainnet $SLINGER). */
+export const isOnChain = (mode: PaymentMode | null | undefined): mode is 'devnet' | 'mainnet' =>
+  mode === 'devnet' || mode === 'mainnet';
+
+/** The Posse Pass as stored by the API: bought once, never expires. */
+export interface PossePassStatus {
+  owned: boolean;
+  grantedAt: string | null;
+}
 
 export interface PaymentCatalog {
   /** null while paid actions are switched off. */
@@ -366,4 +381,6 @@ export interface Profile {
   faction: Faction | null;
   character: Character | null;
   nextStep: NextStep;
+  /** Absent only on an API that predates the Posse Pass. */
+  pass?: PossePassStatus;
 }

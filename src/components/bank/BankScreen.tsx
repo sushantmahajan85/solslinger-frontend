@@ -56,7 +56,10 @@ export function BankScreen() {
     );
   }
 
-  const tabs = TABS.filter((item) => item.id !== 'proof' || data?.catalog.demoTools);
+  // The proof tests send payments, so they never run against real money.
+  const tabs = TABS.filter(
+    (item) => item.id !== 'proof' || (data?.catalog.demoTools && data.catalog.mode !== 'mainnet'),
+  );
   const mode = data?.catalog.mode;
   const counts: Partial<Record<TabId, number>> = data ? { receipts: data.payments.length, ledger: data.ledger.length } : {};
 
@@ -94,10 +97,10 @@ export function BankScreen() {
                     </button>
                   ))}
                 </div>
-                {mode ? <span className={styles.network}>{mode === 'devnet' ? 'Devnet test funds' : 'Sandbox mode'}</span> : null}
+                {mode ? <span className={styles.network}>{mode === 'mainnet' ? 'Live: Solana mainnet' : mode === 'devnet' ? 'Devnet test funds' : 'Sandbox mode'}</span> : null}
               </div>
               <div role="tabpanel" id="bank-panel" aria-labelledby={`tab-${tab}`} className={styles.panel}>
-                {tab === 'counter' ? <CounterTab data={data} token={token} refresh={refresh} /> : null}
+                {tab === 'counter' ? <CounterTab data={data} token={token} /> : null}
                 {tab === 'receipts' ? <ReceiptsTab data={data} /> : null}
                 {tab === 'ledger' ? <LedgerTab data={data} /> : null}
                 {tab === 'proof' ? <ProofTab data={data} token={token} refresh={refresh} /> : null}

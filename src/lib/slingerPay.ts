@@ -9,7 +9,7 @@ import type { WalletContextState } from '@solana/wallet-adapter-react';
 import { Connection, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
 import { Buffer } from 'buffer';
 import { ApiError, api } from './api';
-import { SOLANA_RPC_URL } from './config';
+import { rpcFor } from './config';
 import { formatUnits } from './format';
 import type { Payment } from './types';
 
@@ -54,8 +54,13 @@ function randomMockSignature() {
 }
 
 /** A wallet's balance of the test token. A wallet that never received it holds zero. */
-export async function fetchTokenBalance(owner: string, mint: string, decimals: number): Promise<string> {
-  const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
+export async function fetchTokenBalance(
+  owner: string,
+  mint: string,
+  decimals: number,
+  mode?: string | null,
+): Promise<string> {
+  const connection = new Connection(rpcFor(mode), 'confirmed');
   const account = getAssociatedTokenAddressSync(new PublicKey(mint), new PublicKey(owner));
   if (!(await connection.getAccountInfo(account))) return '0';
   const { value } = await connection.getTokenAccountBalance(account);
@@ -67,7 +72,7 @@ async function sendTransfer(payment: Payment, wallet: WalletContextState, decima
   if (!publicKey) throw new Error('Reconnect your wallet to pay.');
   if (!payment.mintAddress) throw new Error('This payment has no token to transfer.');
 
-  const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
+  const connection = new Connection(rpcFor(payment.mode), 'confirmed');
   const mint = new PublicKey(payment.mintAddress);
   const vault = new PublicKey(payment.vaultAddress);
   const from = getAssociatedTokenAddressSync(mint, publicKey);
@@ -77,11 +82,20 @@ async function sendTransfer(payment: Payment, wallet: WalletContextState, decima
     .getTokenAccountBalance(from)
     .then((balance) => BigInt(balance.value.amount))
     .catch(() => BigInt(0));
+  const devnet = payment.mode === 'devnet';
   if (held < BigInt(payment.amountBase)) {
-    throw new Error('Not enough test $SLINGER in this wallet. Use the devnet faucet first.');
+    throw new Error(
+      devnet
+        ? 'Not enough test $SLINGER in this wallet. Use the devnet faucet first.'
+        : `Not enough $SLINGER in this wallet: this costs ${formatUnits(BigInt(payment.amountBase), decimals)}.`,
+    );
   }
   if ((await connection.getBalance(publicKey)) === 0) {
-    throw new Error('This wallet has no devnet SOL for the network fee. Use the devnet faucet first.');
+    throw new Error(
+      devnet
+        ? 'This wallet has no devnet SOL for the network fee. Use the devnet faucet first.'
+        : 'This wallet needs a little SOL to pay the network fee.',
+    );
   }
 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash();
@@ -94,16 +108,23 @@ async function sendTransfer(payment: Payment, wallet: WalletContextState, decima
 }
 
 /**
- * Step 1: obtain a transaction signature for a quoted payment (a wallet prompt on devnet, simulated in
+ * Step 1: obtain a transaction signature for a quoted payment (a wallet prompt on-chain, simulated in
  * mock mode). It is saved at once, so a lost connection or a closed tab cannot lose a paid action.
+ *
+ * The API hands back the same open quote for a Posse Pass, so a quote may already have been paid (for
+ * example before a reload). Its saved signature is reused: the wallet is never asked to pay a quote twice.
  */
 export async function signPayment(payment: Payment, wallet: WalletContextState, decimals: number) {
+  const owner = wallet.publicKey?.toBase58() ?? '';
+  const saved = readPending(owner).find((item) => item.paymentId === payment.id);
+  if (saved) return saved.signature;
+
   const signature =
     payment.mode === 'mock' ? randomMockSignature() : await sendTransfer(payment, wallet, decimals);
   const entry: PendingPayment = {
     paymentId: payment.id,
     signature,
-    wallet: wallet.publicKey?.toBase58() ?? '',
+    wallet: owner,
     label: payment.label,
     signedAt: Date.now(),
   };
@@ -116,6 +137,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * Step 2: ask the server to settle, retrying while the chain or network catches up. Retrying is safe:
  * the server settles a signature once, and "already used for this payment" means it is done.
+ * Mainnet waits for a finalized block (often 15-30 s), so callers give it a longer window.
  */
 export async function confirmPayment(
   token: string,
