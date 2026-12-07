@@ -9,6 +9,8 @@ import type { NextStep, Profile } from './types';
 
 const TOKEN_KEY = 'solslinger.session';
 const AGE_KEY = 'solslinger.age-confirmed';
+// The last passport the API returned, so a returning player is let in at once instead of waiting for the network.
+const PROFILE_KEY = 'solslinger.passport';
 
 export type SessionStatus = 'restoring' | 'signed-out' | 'signing-in' | 'signed-in';
 
@@ -53,6 +55,16 @@ function writeStorage(storage: 'local' | 'session', key: string, value: string |
   }
 }
 
+/** The saved passport for this session token, if any. Only for display: the API still checks every request. */
+function readPassport(token: string): Profile | null {
+  try {
+    const saved = JSON.parse(readStorage('local', PROFILE_KEY) ?? 'null') as { token: string; profile: Profile } | null;
+    return saved?.token === token ? saved.profile : null;
+  } catch {
+    return null;
+  }
+}
+
 class UsernameCancelled extends Error {}
 
 const friendlyWalletError = (err: unknown) => {
@@ -90,24 +102,46 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     let cancelled = false;
+    const saved = readPassport(stored);
+    if (saved) {
+      setToken(stored);
+      setProfileState(saved);
+      setStatus('signed-in');
+    }
+    // Always re-read from the API: it replaces the saved copy, or ends a session that is no longer valid.
     api
       .me(stored)
       .then(({ profile: restored }) => {
-        if (cancelled) return;
+        // The player may have signed out or switched while this was in flight.
+        if (cancelled || readStorage('local', TOKEN_KEY) !== stored) return;
         setToken(stored);
         setProfileState(restored);
         setStatus('signed-in');
       })
       .catch((err) => {
-        if (cancelled) return;
-        if (err instanceof ApiError && err.status === 401) writeStorage('local', TOKEN_KEY, null);
+        if (cancelled || readStorage('local', TOKEN_KEY) !== stored) return;
+        const invalid = err instanceof ApiError && (err.status === 401 || err.code === 'PROFILE_NOT_FOUND');
+        if (invalid) writeStorage('local', TOKEN_KEY, null);
+        // A slow or unreachable API does not throw out a player whose passport is already saved.
+        if (saved && !invalid) return;
         if (err instanceof ApiError && err.code === 'NETWORK_ERROR') setError(err.message);
+        setToken(null);
+        setProfileState(null);
         setStatus('signed-out');
       });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Keep the saved passport in step with the session.
+  useEffect(() => {
+    if (status === 'signed-in' && token && profile) {
+      writeStorage('local', PROFILE_KEY, JSON.stringify({ token, profile }));
+    } else if (status === 'signed-out') {
+      writeStorage('local', PROFILE_KEY, null);
+    }
+  }, [status, token, profile]);
 
   const confirmAge = useCallback(() => {
     writeStorage('session', AGE_KEY, 'true');
