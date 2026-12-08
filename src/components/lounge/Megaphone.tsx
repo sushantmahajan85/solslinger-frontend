@@ -38,6 +38,7 @@ export function Megaphone() {
     const message = text.trim();
     if (!message) return;
     pay('MEGAPHONE_PIN', {
+      params: { message },
       context: <GoldenCard name={me.username} text={message} remaining={`${minutes}m`} />,
       onSettled: () => {
         pinMessage(message);

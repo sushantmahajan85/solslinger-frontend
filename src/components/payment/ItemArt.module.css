@@ -1,0 +1,73 @@
+/* Item artwork for the checkout: a floating product shot with a warm glow. */
+.art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.5;
+}
+
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 26px rgba(229, 199, 127, 0.18));
+  animation: float 6s ease-in-out infinite;
+  transition: transform 600ms var(--ease-out);
+}
+
+.art:hover img {
+  transform: scale(1.03) rotate(-1deg);
+}
+
+/* Stamped on once the payment settles. */
+.stamp {
+  position: absolute;
+  right: 4%;
+  bottom: 6%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px 5px 9px;
+  border: 1px solid var(--success);
+  border-radius: 999px;
+  background: rgba(10, 30, 27, 0.92);
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  animation: stamp 420ms var(--ease-out);
+}
+
+.stamp svg {
+  stroke-width: 2.6;
+}
+
+@keyframes float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .stamp {
+    padding: 3px 8px 3px 6px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art img,
+  .stamp {
+    animation: none;
+    transition: none;
+  }
+}

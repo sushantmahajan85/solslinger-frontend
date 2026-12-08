@@ -1,0 +1,104 @@
+{
+  "parts": [
+    {
+      "src": "/music/lobby/part-00.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-01.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-02.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-03.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-04.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-05.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-06.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-07.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-08.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-09.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-10.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-11.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-12.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-13.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-14.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-15.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-16.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-17.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-18.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-19.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-20.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-21.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-22.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-23.mp3",
+      "duration": 150
+    },
+    {
+      "src": "/music/lobby/part-24.mp3",
+      "duration": 55
+    }
+  ]
+}

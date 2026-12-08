@@ -50,8 +50,7 @@
   margin-top: var(--space-2);
 }
 
-.primary,
-.ghost {
+.primary {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -69,14 +68,4 @@
 
 .primary:hover {
   border-color: var(--gold-bright);
-}
-
-.ghost {
-  border: 1px solid var(--border);
-  color: var(--text-2);
-}
-
-.ghost:hover {
-  border-color: var(--brass);
-  color: var(--text-1);
 }

@@ -31,7 +31,7 @@ export function BankScreen() {
   const [tab, setTab] = useState<TabId>('counter');
   const { data, error, refresh: refreshLedger } = useBankData(allowed ? token : null);
   const { refreshBank } = useFrontier();
-  // Keep the shell's AC chip and sidebar card in step with the Bank's own figures.
+  // Keep the shell's AC chip in step with the Bank's own figures.
   const refresh = useCallback(async () => {
     await Promise.all([refreshLedger(), refreshBank()]);
   }, [refreshLedger, refreshBank]);

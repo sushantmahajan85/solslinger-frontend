@@ -137,6 +137,16 @@ export interface DemoCounts {
   auditRows: number;
 }
 
+/** A player as the lounge directory lists them. */
+export interface LoungePlayer {
+  id: string;
+  username: string | null;
+  faction: { slug: string; name: string; themeKey: FactionTheme } | null;
+  character: { slug: string; name: string } | null;
+  verified: boolean;
+  online: boolean;
+}
+
 export interface Profile {
   walletAddress: string;
   username: string | null;

@@ -1,10 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { PayDialog, type PayAction } from '@/components/bank/PayDialog';
+import { Checkout, type PayAction } from '@/components/payment/Checkout';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
-import { formatCredits } from '@/lib/format';
 import { fetchTokenBalance } from '@/lib/slingerPay';
 import {
   type Character,
@@ -20,7 +19,6 @@ import {
 import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
 import { higherRank, pathProgress, readJson, useCharacterCatalog, utcDayKey, writeJson, type CharacterCatalog } from './hooks';
 import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
-import styles from './FrontierProvider.module.css';
 
 /* ---------------------------------------------------------------- Persisted prototype state */
 
@@ -120,8 +118,12 @@ export interface Me {
 }
 
 interface PayOptions {
-  /** Shown at the top of the shared payment dialog. */
+  /** One line on what the player gets, under the item name in the checkout. */
+  description?: React.ReactNode;
+  /** Shown under the item in the checkout. */
   context?: React.ReactNode;
+  /** What the purchase is for, checked by the API (pardon target, drink recipient, pin message). */
+  params?: Record<string, string>;
   onSettled?: (payment: Payment) => void;
 }
 
@@ -403,7 +405,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     <FrontierContext.Provider value={value}>
       {children}
       {paying && paymentCatalog ? (
-        <PayDialog
+        <Checkout
           key={paying.action.id}
           action={paying.action}
           catalog={paymentCatalog}
@@ -411,22 +413,9 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
           refresh={refreshBank}
           onClose={() => setPaying(null)}
           onSettled={(payment) => paying.onSettled?.(payment)}
-          context={
-            <div className={styles.payContext}>
-              {paying.context}
-              <p className={styles.payBalance}>
-                <span>Your wallet</span>
-                <strong>
-                  {isOnChain(paymentCatalog.mode)
-                    ? slingerHeld !== null
-                      ? `${slingerHeld} ${paymentCatalog.token.symbol}`
-                      : 'Reading balance…'
-                    : 'Sandbox: no tokens move'}
-                </strong>
-                <span>{formatCredits(value.acBalance)} AC</span>
-              </p>
-            </div>
-          }
+          description={paying.description}
+          context={paying.context}
+          params={paying.params}
         />
       ) : null}
     </FrontierContext.Provider>

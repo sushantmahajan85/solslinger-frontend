@@ -90,6 +90,17 @@ export const PARDON = {
   traitorAdd: 0.015,
 };
 
+/** What a Syndicate Pardon changes, shown before the player pays. */
+export const PARDON_TERMS = [
+  `You cannot switch factions again for ${PARDON.lockDays} days.`,
+  'Your rank stays exactly as it is.',
+  'Your Alpha Credits stay exactly as they are.',
+  'Your items stay with you.',
+  `A Traitor Penalty hits the territory map: −${PARDON.traitorRemove * 100}% sector control for your old faction, +${
+    PARDON.traitorAdd * 100
+  }% for your new one, marked as “Stolen Intel”.`,
+];
+
 /* ---------------------------------------------------------------- Live Lounge (Module 1) */
 
 export const LOUNGE = {

@@ -13,8 +13,8 @@ import { MusicToggle } from './audio/MusicToggle';
 import { useLobbyMusic } from './audio/useLobbyMusic';
 import { LobbyNode } from './LobbyNode';
 import { LOBBY_NODES, type LobbyNodeId } from './lobbyNodes';
-import { PosseNotice } from './PosseNotice';
 import { ProfileBadge } from './ProfileBadge';
+import { ItemShop } from './shop/ItemShop';
 import styles from './Lobby.module.css';
 
 // Lantern centres in the saloon artwork, as % of the stage.
@@ -148,9 +148,10 @@ export function LobbyScreen() {
               />
             ))}
           </nav>
-          <PosseNotice />
         </div>
       </div>
+
+      <ItemShop />
 
       <header className={styles.hud}>
         <div className={styles.place}>

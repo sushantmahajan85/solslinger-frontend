@@ -18,12 +18,7 @@ export function PossePass() {
 
   const buy = () =>
     pay('POSSE_PASS', {
-      context: (
-        <p className={f.note}>
-          One-time purchase. Unlocks the Verified badge, your 12-image Profile Canvas, +5% daily points, higher drops and{' '}
-          {LOUNGE.peeksPerDay.posse} teaser peeks per day.
-        </p>
-      ),
+      description: `One-time purchase. Unlocks the Verified badge, your 12-image Profile Canvas, +5% daily points, higher drops and ${LOUNGE.peeksPerDay.posse} teaser peeks per day.`,
       onSettled: () =>
         toast.show({ tone: 'success', eyebrow: 'Posse Pass', title: 'Welcome to the posse', message: 'Your Verified badge is live.' }),
     });

@@ -5,6 +5,8 @@
 export interface MusicEngine {
   /** Fades the music in (or out) without stopping playback position. */
   setAudible: (audible: boolean) => void;
+  /** Moves on to a different piece, for when the player turns the music back on. */
+  skip?: () => void;
   destroy: () => void;
 }
 
@@ -124,6 +126,192 @@ export function createFileMusic(ctx: AudioContext, src: string): MusicEngine {
     destroy() {
       audio.pause();
       audio.src = '';
+    },
+  };
+}
+
+interface PlaylistPart {
+  src: string;
+  duration: number;
+}
+
+/** Seconds two parts overlap when one hands over to the next. */
+const CROSSFADE_SECONDS = 4;
+/** The first part of a visit starts somewhere in its first 60%, so no two visits open the same way. */
+const FIRST_OFFSET_SHARE = 0.6;
+/** The last part heard, so the next visit does not open on it. */
+const LAST_PART_KEY = 'solslinger.music-last-part';
+
+function readLastPart() {
+  try {
+    const saved = Number(localStorage.getItem(LAST_PART_KEY));
+    return Number.isInteger(saved) && saved >= 0 ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastPart(part: number) {
+  try {
+    localStorage.setItem(LAST_PART_KEY, String(part));
+  } catch {
+    // Not remembered; the next visit is still shuffled.
+  }
+}
+
+/** Every part once in random order. A new round never opens with the part that just played. */
+function shuffleBag(count: number, avoid: number | null) {
+  const order = Array.from({ length: count }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  if (count > 1 && order[0] === avoid) [order[0], order[1]] = [order[1], order[0]];
+  return order;
+}
+
+/**
+ * Plays the lobby soundtrack as short parts in random order (see scripts/split-lobby-music.mjs).
+ * Two decks take turns: while one plays, the other loads the next part, then they crossfade.
+ * Each visit starts on a random part at a random point, and no part repeats until all have played.
+ */
+export function createPlaylistMusic(ctx: AudioContext, manifestUrl: string): MusicEngine {
+  const { master, setAudible } = createMixer(ctx);
+  const decks = [0, 1].map(() => {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.crossOrigin = 'anonymous';
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    ctx.createMediaElementSource(audio).connect(gain).connect(master);
+    return { audio, gain, part: -1 };
+  });
+
+  let parts: PlaylistPart[] = [];
+  let bag: number[] = [];
+  let lastPart: number | null = null;
+  let active = 0;
+  let handingOver = false;
+  let destroyed = false;
+  const timers = new Set<number>();
+
+  const later = (ms: number, run: () => void) => {
+    const id = window.setTimeout(() => {
+      timers.delete(id);
+      if (!destroyed) run();
+    }, ms);
+    timers.add(id);
+  };
+
+  const ramp = (gain: GainNode, to: number, seconds: number) => {
+    const now = ctx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(to, now + seconds);
+  };
+
+  const nextPart = () => {
+    if (!bag.length) bag = shuffleBag(parts.length, lastPart);
+    return bag.shift() ?? 0;
+  };
+
+  /** Loads a part on an idle deck so it is ready the moment the handover starts. */
+  const cue = (deckIndex: number, part: number, offset = 0) => {
+    const deck = decks[deckIndex];
+    deck.part = part;
+    // A media fragment starts playback at the offset without waiting for metadata first.
+    deck.audio.src = offset > 0 ? `${parts[part].src}#t=${offset.toFixed(1)}` : parts[part].src;
+    deck.audio.load();
+  };
+
+  const start = (deckIndex: number, fadeSeconds: number) => {
+    const deck = decks[deckIndex];
+    lastPart = deck.part;
+    writeLastPart(deck.part);
+    active = deckIndex;
+    ramp(deck.gain, 1, fadeSeconds);
+    void deck.audio.play().catch(() => {
+      // This part would not play (network, decode): move straight on to the next one.
+      if (active === deckIndex) handOver();
+    });
+    // Get the following part ready on the other deck once this one has settled in.
+    const other = 1 - deckIndex;
+    later((fadeSeconds + 1) * 1000, () => {
+      if (active === deckIndex) cue(other, nextPart());
+    });
+  };
+
+  function handOver() {
+    if (handingOver || destroyed || !parts.length) return;
+    handingOver = true;
+    const from = active;
+    const to = 1 - from;
+    if (decks[to].part < 0 || decks[to].audio.error) cue(to, nextPart());
+    ramp(decks[from].gain, 0, CROSSFADE_SECONDS);
+    start(to, CROSSFADE_SECONDS);
+    later(CROSSFADE_SECONDS * 1000 + 200, () => {
+      decks[from].audio.pause();
+      decks[from].part = -1;
+      handingOver = false;
+    });
+  }
+
+  decks.forEach((deck, index) => {
+    const nearEnd = () => {
+      if (active !== index || handingOver) return;
+      const { duration, currentTime } = deck.audio;
+      if (Number.isFinite(duration) && duration - currentTime <= CROSSFADE_SECONDS) handOver();
+    };
+    deck.audio.addEventListener('timeupdate', nearEnd);
+    deck.audio.addEventListener('ended', () => active === index && handOver());
+    deck.audio.addEventListener('error', () => active === index && handOver());
+  });
+
+  void fetch(manifestUrl)
+    .then((response) => response.json() as Promise<{ parts: PlaylistPart[] }>)
+    .then((manifest) => {
+      if (destroyed || !manifest.parts?.length) return;
+      parts = manifest.parts;
+      lastPart = readLastPart();
+      const first = nextPart();
+      cue(0, first, Math.random() * parts[first].duration * FIRST_OFFSET_SHARE);
+      start(0, 2.5);
+    })
+    .catch(() => undefined);
+
+  setAudible(true);
+  return {
+    setAudible,
+    skip() {
+      if (destroyed || !parts.length) return;
+      const idle = 1 - active;
+      // The next part is usually already loaded on the idle deck: play that, it starts at once.
+      const queued = !handingOver && decks[idle].part >= 0 && !decks[idle].audio.error ? decks[idle].part : -1;
+      // Drop whatever was playing, including a handover in progress.
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+      handingOver = false;
+      for (const deck of decks) {
+        deck.audio.pause();
+        deck.gain.gain.cancelScheduledValues(ctx.currentTime);
+        deck.gain.gain.value = 0;
+      }
+      decks[active].part = -1;
+      if (queued < 0) {
+        const part = nextPart();
+        cue(idle, part, Math.random() * parts[part].duration * FIRST_OFFSET_SHARE);
+      }
+      start(idle, 1.5);
+    },
+    destroy() {
+      destroyed = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+      for (const deck of decks) {
+        deck.audio.pause();
+        deck.audio.removeAttribute('src');
+        deck.audio.load();
+      }
     },
   };
 }

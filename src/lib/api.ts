@@ -5,6 +5,7 @@ import type {
   DemoCounts,
   Faction,
   LedgerEntry,
+  LoungePlayer,
   PaidActionId,
   Payment,
   PaymentCatalog,
@@ -81,7 +82,12 @@ export const api = {
   /** The wallet's real $SLINGER holdings, read by the API from Solana (null while no token is configured). */
   tokenBalance: (token: string) =>
     request<{ balance: { amount: string; amountBase: string } | null }>('/payments/balance', { token }),
-  createPayment: (token: string, action: PaidActionId) => post<{ payment: Payment }>('/payments', { action }, token),
+  /** `params` says what the purchase is for: { faction, character } for a pardon, { recipient } for a drink,
+   *  { message } for a Megaphone Pin. The API checks them before quoting. */
+  createPayment: (token: string, action: PaidActionId, params?: Record<string, string>) =>
+    post<{ payment: Payment }>('/payments', params ? { action, params } : { action }, token),
+  /** Other players who have entered the lounge (blocked players never appear). */
+  loungeDirectory: (token: string) => request<{ players: LoungePlayer[] }>('/lounge/directory', { token }),
   confirmPayment: (token: string, id: string, signature: string, { failMidway = false } = {}) =>
     request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}/confirm`, {
       method: 'POST',

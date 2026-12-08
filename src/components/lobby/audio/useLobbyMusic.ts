@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createFileMusic, createSaloonMusic, type MusicEngine } from './saloonMusic';
+import { createFileMusic, createPlaylistMusic, type MusicEngine } from './saloonMusic';
 
 const MUTE_KEY = 'solslinger.music-muted';
-// The bundled soundtrack; NEXT_PUBLIC_LOBBY_MUSIC_URL overrides it.
-const MUSIC_URL = process.env.NEXT_PUBLIC_LOBBY_MUSIC_URL || '/music/cowboy-countryside-music.mp3';
+// NEXT_PUBLIC_LOBBY_MUSIC_URL loops one licensed file instead of the bundled soundtrack.
+const MUSIC_URL = process.env.NEXT_PUBLIC_LOBBY_MUSIC_URL;
+// The bundled soundtrack, cut into parts the lobby shuffles (npm run music).
+const PLAYLIST_URL = '/music/lobby/manifest.json';
 
 /** idle: not started · waiting: browser needs a first click/tap · playing · muted */
 export type MusicStatus = 'idle' | 'waiting' | 'playing' | 'muted';
@@ -61,7 +63,7 @@ export function useLobbyMusic(enabled: boolean) {
       ctxRef.current = ctx;
       await ctx.resume().catch(() => undefined);
       if (ctx.state !== 'running') return false;
-      engineRef.current = MUSIC_URL ? createFileMusic(ctx, MUSIC_URL) : createSaloonMusic(ctx);
+      engineRef.current = MUSIC_URL ? createFileMusic(ctx, MUSIC_URL) : createPlaylistMusic(ctx, PLAYLIST_URL);
       return true;
     }
     return fadeIn();
@@ -136,6 +138,8 @@ export function useLobbyMusic(enabled: boolean) {
       fadeOutAndSuspend();
       setStatus('muted');
     } else {
+      // Back on: a different piece, not the one that was muted mid-way.
+      engineRef.current?.skip?.();
       setStatus((await start()) ? 'playing' : 'waiting');
     }
   }, [start, fadeOutAndSuspend]);

@@ -10,21 +10,11 @@ import { Checkbox } from '@/components/ui/Field';
 import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, LockIcon } from '@/components/ui/Icons';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
-import { FACTION_NAME, FACTION_ORDER, PARDON, TIME, themeFromSlug } from '@/lib/frontier/config';
+import { FACTION_NAME, FACTION_ORDER, FACTION_SLUG, PARDON, PARDON_TERMS, TIME, themeFromSlug } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatUsd } from '@/lib/format';
 import type { Character, FactionTheme } from '@/lib/types';
 import styles from './Profile.module.css';
-
-const PARDON_TERMS = [
-  `You cannot switch factions again for ${PARDON.lockDays} days.`,
-  'Your rank stays exactly as it is.',
-  'Your Alpha Credits stay exactly as they are.',
-  'Your items stay with you.',
-  `A Traitor Penalty hits the territory map: −${PARDON.traitorRemove * 100}% sector control for your old faction, +${
-    PARDON.traitorAdd * 100
-  }% for your new one, marked as “Stolen Intel”.`,
-];
 
 function PardonDialog({ onClose }: { onClose: () => void }) {
   const { me, characters, priceOf, pay, recordPardon } = useFrontier();
@@ -42,6 +32,7 @@ function PardonDialog({ onClose }: { onClose: () => void }) {
   const confirm = () => {
     if (!target || !chosen) return;
     pay('SYNDICATE_PARDON', {
+      params: { faction: FACTION_SLUG[target], character: chosen.slug },
       context: (
         <p className={f.note}>
           {FACTION_NAME[me.faction]} → <strong>{FACTION_NAME[target]}</strong>, riding as <strong>{chosen.name}</strong>.
