@@ -18,6 +18,7 @@ import {
   PARDON_TERMS,
   POSSE_PASS_BENEFITS,
 } from '@/lib/frontier/config';
+import { useSandbox } from '@/lib/sandbox';
 import { useSession } from '@/lib/session';
 import type { Character, FactionTheme, PlayerCard } from '@/lib/types';
 import { type FlowProps, Walkthrough } from './Walkthrough';
@@ -312,6 +313,9 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
   const [recipientId, setRecipientId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const recipient = players?.find((p) => p.id === recipientId) ?? null;
+  // Sandbox: with nobody to choose (lounge unavailable or empty) the drink can still be simulated for a stand-in.
+  const [sandbox] = useSandbox();
+  const standIn = sandbox && (players === null || (players !== undefined && players.length === 0));
 
   useEffect(() => {
     if (!token) return;
@@ -340,10 +344,10 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
       onClose={onClose}
       payBlocked={payBlocked}
       onFinish={() => {
-        if (!recipient) return;
-        const name = nameOf(recipient);
+        if (!recipient && !standIn) return;
+        const name = recipient ? nameOf(recipient) : 'a stand-in outlaw';
         onPay({
-          params: { recipient: recipient.id },
+          ...(recipient && { params: { recipient: recipient.id } }),
           context: (
             <p className={styles.summaryLine}>
               A private bar invite for <strong>{name}</strong>.
@@ -379,9 +383,13 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
         {
           eyebrow: 'Who is it for',
           title: 'Choose an outlaw',
-          ready: Boolean(recipient),
+          ready: Boolean(recipient) || standIn,
           body:
-            players === undefined ? (
+            standIn ? (
+              <p className={styles.fine}>
+                Sandbox: there is nobody in the lounge to choose, so this drink is simulated for a stand-in outlaw.
+              </p>
+            ) : players === undefined ? (
               <div className={styles.loading}>
                 <Spinner size={20} label="Loading the lounge" />
               </div>

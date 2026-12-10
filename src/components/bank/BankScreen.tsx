@@ -30,7 +30,8 @@ export function BankScreen() {
   const { profile, token } = useSession();
   const toast = useToast();
   const [tab, setTab] = useState<TabId>('counter');
-  const [sandbox, setSandbox] = useSandbox();
+  // The Sandbox switch is in the lobby; here it only decides the badge.
+  const [sandbox] = useSandbox();
   const { data, error, refresh: refreshLedger } = useBankData(allowed ? token : null);
   const { refreshBank } = useFrontier();
   // Keep the shell's BC chip in step with the Bank's own figures.
@@ -99,34 +100,21 @@ export function BankScreen() {
                     </button>
                   ))}
                 </div>
-                <div className={styles.networkRow}>
-                  {data?.catalog.sandbox ? (
-                    <label className={styles.sandboxSwitch}>
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={sandbox}
-                        onChange={(event) => setSandbox(event.target.checked)}
-                      />
-                      <span>Sandbox mode</span>
-                    </label>
-                  ) : null}
-                  {mode ? (
-                    <span className={styles.network}>
-                      {sandbox && data?.catalog.sandbox
-                        ? 'Sandbox: no tokens move'
-                        : mode === 'mainnet'
-                          ? 'Live: Solana mainnet'
-                          : mode === 'devnet'
-                            ? 'Devnet test funds'
-                            : 'Sandbox mode'}
-                    </span>
-                  ) : null}
-                </div>
+                {mode ? (
+                  <span className={styles.network}>
+                    {sandbox && data?.catalog.sandbox
+                      ? 'Sandbox: no tokens move'
+                      : mode === 'mainnet'
+                        ? 'Live: Solana mainnet'
+                        : mode === 'devnet'
+                          ? 'Devnet test funds'
+                          : 'Sandbox mode'}
+                  </span>
+                ) : null}
               </div>
               <div role="tabpanel" id="bank-panel" aria-labelledby={`tab-${tab}`} className={styles.panel}>
-                {tab === 'counter' ? <CounterTab data={data} token={token} sandbox={sandbox} refresh={refresh} /> : null}
-                {tab === 'receipts' ? <ReceiptsTab data={data} /> : null}
+                {tab === 'counter' ? <CounterTab data={data} token={token} /> : null}
+                {tab === 'receipts' ? <ReceiptsTab data={data} token={token} refresh={refresh} /> : null}
                 {tab === 'ledger' ? <LedgerTab data={data} /> : null}
                 {tab === 'proof' ? <ProofTab data={data} token={token} refresh={refresh} /> : null}
               </div>

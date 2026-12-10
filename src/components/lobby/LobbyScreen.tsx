@@ -14,6 +14,7 @@ import { useLobbyMusic } from './audio/useLobbyMusic';
 import { LobbyNode } from './LobbyNode';
 import { LOBBY_NODES, type LobbyNodeId } from './lobbyNodes';
 import { ProfileBadge } from './ProfileBadge';
+import { SandboxToggle } from './SandboxToggle';
 import { ItemShop } from './shop/ItemShop';
 import styles from './Lobby.module.css';
 
@@ -164,6 +165,7 @@ export function LobbyScreen() {
 
       <div className={styles.footerBar}>
         <MusicToggle status={music.status} onToggle={() => void music.toggle()} />
+        <SandboxToggle />
         <p className={styles.hint}>
           Welcome in, {firstName}. The Bank is open. Other stations are still being wired.
         </p>

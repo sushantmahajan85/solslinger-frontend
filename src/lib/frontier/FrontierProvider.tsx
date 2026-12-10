@@ -8,6 +8,7 @@ import { useRealtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
 import { DuelHub } from '@/components/duels/DuelHub';
 import type { Socket } from 'socket.io-client';
+import { useSandbox } from '@/lib/sandbox';
 import {
   type Character,
   type FactionTheme,
@@ -188,6 +189,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
   const [paymentCatalog, setPaymentCatalog] = useState<PaymentCatalog | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [progression, setProgression] = useState<Progression | null>(null);
+  // Sandbox: purchases are simulated and unlock nothing (the switch is on the lobby's bottom bar).
+  const [sandbox] = useSandbox();
   const [paying, setPaying] = useState<({ action: PayAction } & PayOptions) | null>(null);
 
   useEffect(() => writeJson(`solslinger.frontier.${profile.walletAddress}`, state), [state, profile.walletAddress]);
@@ -286,8 +289,12 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         toast.show({ tone: 'error', title: 'The counter is closed', message: 'Paid actions are not switched on yet.' });
         return;
       }
+      if (sandbox && !paymentCatalog.sandbox) {
+        toast.show({ tone: 'error', title: 'Sandbox unavailable', message: 'Simulated payments are not available on this server.' });
+        return;
+      }
       // On real money, only the Posse Pass unlocks anything yet; the other actions arrive with later modules.
-      if (paymentCatalog.mode === 'mainnet' && id !== 'POSSE_PASS') {
+      if (!sandbox && paymentCatalog.mode === 'mainnet' && id !== 'POSSE_PASS') {
         toast.show({
           tone: 'info',
           title: `${PAID_ACTION_FALLBACK[id].label} is coming soon`,
@@ -295,7 +302,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         });
         return;
       }
-      if (id === 'POSSE_PASS' && posseOwned) {
+      if (!sandbox && id === 'POSSE_PASS' && posseOwned) {
         toast.show({ tone: 'success', title: 'You already hold the Posse Pass', message: 'It is yours for good.' });
         return;
       }
@@ -306,7 +313,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
       }
       setPaying({ action, ...options });
     },
-    [paymentCatalog, toast, posseOwned],
+    [paymentCatalog, toast, posseOwned, sandbox],
   );
 
   /* ---- prototype actions ---- */
@@ -441,7 +448,18 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
           refresh={refreshBank}
           params={paying.params}
           onClose={() => setPaying(null)}
+          sandbox={sandbox}
           onSettled={(payment) => {
+            if (sandbox) {
+              // Nothing real changed. The receipt is in the Bank's Sandbox list.
+              toast.show({
+                tone: 'info',
+                eyebrow: 'Sandbox',
+                title: `${payment.label} simulated`,
+                message: 'No tokens moved and nothing was unlocked. See it under Bank, Receipts, Sandbox.',
+              });
+              return;
+            }
             void refreshProgression();
             // A pardon changes faction and character: reload the passport so the whole app follows.
             if (payment.action === 'SYNDICATE_PARDON') {
