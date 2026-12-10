@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { PAID_ACTION_FALLBACK } from '@/lib/frontier/config';
 import { formatUsd } from '@/lib/format';
+import { useSandbox } from '@/lib/sandbox';
 import { useSession } from '@/lib/session';
 import type { PaidActionId, PaymentCatalog } from '@/lib/types';
 import { DrinkFlow, MegaphoneFlow, PardonFlow, PossePassFlow } from './flows';
@@ -57,6 +58,8 @@ export function ItemShop() {
   // Fallback for an API without profile.pass: a settled pass receipt.
   const [paidPass, setPaidPass] = useState(false);
   const [open, setOpen] = useState<PaidActionId | null>(null);
+  // Sandbox: purchases are simulated and unlock nothing (the switch is on the lobby's bottom bar).
+  const [sandbox] = useSandbox();
   const [paying, setPaying] = useState<{ id: PaidActionId; purchase: Purchase } | null>(null);
   const passOwned = profile?.pass?.owned ?? paidPass;
   // The "Tap to buy" call-out shows until the player has opened any item once on this device.
@@ -111,6 +114,10 @@ export function ItemShop() {
   const blockedReason = (id: PaidActionId) => {
     if (!catalog) return 'The Bank is not answering right now. Try again in a moment.';
     if (!catalog.mode) return 'The counter is closed: paid actions are not switched on yet.';
+    if (sandbox) {
+      if (!catalog.sandbox) return 'Simulated payments are not available on this server.';
+      return actionOf(id) ? null : 'This is not for sale yet.';
+    }
     if (catalog.mode === 'mainnet' && id !== 'POSSE_PASS') return 'Only the Posse Pass can be bought with $SLNGR for now.';
     if (!actionOf(id)) return 'This is not for sale yet.';
     return null;
@@ -125,7 +132,7 @@ export function ItemShop() {
         // Not remembered; the call-out simply shows again next visit.
       }
     }
-    if (id === 'POSSE_PASS' && passOwned) {
+    if (id === 'POSSE_PASS' && passOwned && !sandbox) {
       toast.show({
         tone: 'success',
         eyebrow: 'Posse Pass',
@@ -213,9 +220,20 @@ export function ItemShop() {
           params={paying.purchase.params}
           description={ITEMS.find((item) => item.id === paying.id)?.blurb}
           context={paying.purchase.context}
+          sandbox={sandbox}
           onClose={() => setPaying(null)}
           refresh={load}
           onSettled={(payment) => {
+            if (sandbox) {
+              // Nothing real changed: no pass, no pardon, no drink. The receipt is in the Bank's Sandbox list.
+              toast.show({
+                tone: 'info',
+                eyebrow: 'Sandbox',
+                title: `${payment.label} simulated`,
+                message: 'No tokens moved and nothing was unlocked. See it under Bank, Receipts, Sandbox.',
+              });
+              return;
+            }
             if (payment.action === 'POSSE_PASS') setPaidPass(true);
             paying.purchase.onSettled?.(payment);
           }}
