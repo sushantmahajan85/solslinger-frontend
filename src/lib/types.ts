@@ -289,6 +289,16 @@ export type AvatarSkinId = 'MALE_GUNSLINGER' | 'FEMALE_OUTLAW' | 'DRIFTER_MASKED
 export type MatchIdentityId = 'MALE' | 'FEMALE' | 'AMBIENT';
 
 /** How the server shows any player in a list. */
+/** A player as the username search lists them. */
+export interface LoungePlayer {
+  id: string;
+  username: string | null;
+  faction: { slug: string; name: string; themeKey: FactionTheme } | null;
+  character: { slug: string; name: string } | null;
+  verified: boolean;
+  online: boolean;
+}
+
 export interface PlayerCard {
   id: string;
   username: string | null;

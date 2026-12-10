@@ -8,6 +8,7 @@ import type {
   DuelSeriesCard,
   DrinkInvite,
   LoungePin,
+  LoungePlayer,
   LoungeState,
   Leaderboard,
   MatchIdentityId,
@@ -162,6 +163,9 @@ export const api = {
     request<{ blocked: false }>(`/lounge/blocks/${encodeURIComponent(userId)}`, { method: 'DELETE', token }),
   intel: (token: string) => request<Intel>('/intel', { token }),
   demoResetPardon: (token: string) => post<{ ok: true }>('/demo/reset-pardon', {}, token),
+  /** Players whose username contains `q` (empty: the newest players). Never lists the caller. */
+  searchUsers: (token: string, q: string) =>
+    request<{ players: LoungePlayer[] }>(`/users/search?q=${encodeURIComponent(q)}`, { token }),
   confirmPayment: (token: string, id: string, signature: string, { failMidway = false } = {}) =>
     request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}/confirm`, {
       method: 'POST',
