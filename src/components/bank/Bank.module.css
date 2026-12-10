@@ -1159,28 +1159,3 @@
   outline-offset: 1px;
 }
 
-.replayRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.replayOk,
-.replayBad {
-  padding: var(--space-3) var(--space-4);
-  border-radius: 10px;
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
-.replayOk {
-  border: 1px solid color-mix(in srgb, #5fbf8a 55%, transparent);
-  background: rgba(95, 191, 138, 0.08);
-  color: #9be0bb;
-}
-
-.replayBad {
-  border: 1px solid color-mix(in srgb, #e0735f 55%, transparent);
-  background: rgba(224, 115, 95, 0.08);
-  color: #f0a898;
-}

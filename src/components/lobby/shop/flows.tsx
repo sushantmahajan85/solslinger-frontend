@@ -312,6 +312,7 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
   const [query, setQuery] = useState('');
   const [recipientId, setRecipientId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [standInName, setStandInName] = useState('');
   const recipient = players?.find((p) => p.id === recipientId) ?? null;
   // Sandbox: with nobody to choose (lounge unavailable or empty) the drink can still be simulated for a stand-in.
   const [sandbox] = useSandbox();
@@ -345,7 +346,7 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
       payBlocked={payBlocked}
       onFinish={() => {
         if (!recipient && !standIn) return;
-        const name = recipient ? nameOf(recipient) : 'a stand-in outlaw';
+        const name = recipient ? nameOf(recipient) : standInName.trim() || 'a stand-in outlaw';
         onPay({
           ...(recipient && { params: { recipient: recipient.id } }),
           context: (
@@ -383,12 +384,25 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
         {
           eyebrow: 'Who is it for',
           title: 'Choose an outlaw',
-          ready: Boolean(recipient) || standIn,
+          ready: Boolean(recipient) || (standIn && standInName.trim().length > 0),
           body:
             standIn ? (
-              <p className={styles.fine}>
-                Sandbox: there is nobody in the lounge to choose, so this drink is simulated for a stand-in outlaw.
-              </p>
+              <>
+                <label className={styles.search}>
+                  <SearchIcon size={15} />
+                  <input
+                    type="search"
+                    placeholder="Search by username"
+                    value={standInName}
+                    onChange={(e) => setStandInName(e.target.value)}
+                    aria-label="Search outlaws by username"
+                    maxLength={32}
+                  />
+                </label>
+                <p className={styles.fine}>
+                  Sandbox: nobody is in the lounge to pick from, so this drink is simulated for the username you type.
+                </p>
+              </>
             ) : players === undefined ? (
               <div className={styles.loading}>
                 <Spinner size={20} label="Loading the lounge" />
@@ -450,7 +464,7 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
               <div className={styles.summary}>
                 {recipient ? <Initials name={nameOf(recipient)} faction={recipient.faction?.themeKey} /> : null}
                 <p>
-                  A private bar invite for <strong>{recipient ? nameOf(recipient) : ''}</strong>
+                  A private bar invite for <strong>{recipient ? nameOf(recipient) : standInName.trim()}</strong>
                   <br />
                   {recipient?.faction?.name}
                 </p>
