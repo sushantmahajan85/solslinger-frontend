@@ -1,10 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { PayDialog, type PayAction } from '@/components/bank/PayDialog';
+import { Checkout, type PayAction } from '@/components/payment/Checkout';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
-import { formatCredits } from '@/lib/format';
 import { useRealtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
 import { DuelHub } from '@/components/duels/DuelHub';
@@ -12,7 +11,6 @@ import type { Socket } from 'socket.io-client';
 import {
   type Character,
   type FactionTheme,
-  isOnChain,
   type PaidActionId,
   type Payment,
   type PaymentCatalog,
@@ -22,9 +20,8 @@ import {
   type WalletSummary,
 } from '@/lib/types';
 import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
-import { higherRank, pathProgress, readJson, useCharacterCatalog, utcDayKey, writeJson, type CharacterCatalog } from './hooks';
+import { higherRank, pathProgress, readJson, useCharacterCatalog, easternDayKey, writeJson, type CharacterCatalog } from './hooks';
 import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
-import styles from './FrontierProvider.module.css';
 
 /* ---------------------------------------------------------------- Persisted prototype state */
 
@@ -70,7 +67,7 @@ interface PrototypeState {
 }
 
 const freshState = (now: number): PrototypeState => ({
-  day: utcDayKey(now),
+  day: easternDayKey(now),
   blocked: [],
   peeksUsed: 0,
   renownMessages: 0,
@@ -98,12 +95,12 @@ const freshState = (now: number): PrototypeState => ({
   pardon: null,
 });
 
-/** Daily counters reset at 00:00 UTC; everything else carries over. */
+/** Daily counters reset at midnight Eastern Time; everything else carries over. */
 function loadState(wallet: string): PrototypeState {
   const now = Date.now();
   const stored = readJson<PrototypeState | null>(`solslinger.frontier.${wallet}`, null);
   if (!stored) return freshState(now);
-  const today = utcDayKey(now);
+  const today = easternDayKey(now);
   return stored.day === today
     ? { ...freshState(now), ...stored }
     : { ...freshState(now), ...stored, day: today, peeksUsed: 0, renownMessages: 0, bountyOutcomes: {} };
@@ -123,9 +120,11 @@ export interface Me {
 }
 
 interface PayOptions {
-  /** Shown at the top of the shared payment dialog. */
+  /** One line on what the player gets, under the item name in the checkout. */
+  description?: React.ReactNode;
+  /** Shown under the item in the checkout. */
   context?: React.ReactNode;
-  /** What the purchase is for (e.g. the pardon target); checked by the server. */
+  /** What the purchase is for, checked by the API (pardon target, drink recipient, pin message). */
   params?: Record<string, string>;
   onSettled?: (payment: Payment) => void;
 }
@@ -145,7 +144,7 @@ interface FrontierValue {
   socket: Socket | null;
   connected: boolean;
   refreshProgression: () => Promise<void>;
-  /** USD value of the $SLINGER held, or null when it cannot be read (no token configured, RPC down). */
+  /** USD value of the $SLNGR held, or null when it cannot be read (no token configured, RPC down). */
   slingerUsd: number | null;
   slingerHeld: string | null;
   refreshBank: () => Promise<void>;
@@ -238,7 +237,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     };
   }, [token]);
 
-  // The server reads the real $SLINGER balance and values it at the sandbox price.
+  // The server reads the real $SLNGR balance and values it at the sandbox price.
   const slingerHeld = progression?.paths.slingerUsd.held ?? null;
   const slingerUsd = progression?.paths.slingerUsd.value ?? null;
   const posseOwned =
@@ -292,7 +291,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         toast.show({
           tone: 'info',
           title: `${PAID_ACTION_FALLBACK[id].label} is coming soon`,
-          message: 'Only the Posse Pass can be bought with $SLINGER for now.',
+          message: 'Only the Posse Pass can be bought with $SLNGR for now.',
         });
         return;
       }
@@ -434,7 +433,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     <FrontierContext.Provider value={value}>
       <DuelHub>{children}</DuelHub>
       {paying && paymentCatalog ? (
-        <PayDialog
+        <Checkout
           key={paying.action.id}
           action={paying.action}
           catalog={paymentCatalog}
@@ -453,22 +452,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
             }
             paying.onSettled?.(payment);
           }}
-          context={
-            <div className={styles.payContext}>
-              {paying.context}
-              <p className={styles.payBalance}>
-                <span>Your wallet</span>
-                <strong>
-                  {slingerHeld !== null
-                    ? `${slingerHeld} ${paymentCatalog.token.symbol}`
-                    : isOnChain(paymentCatalog.mode)
-                      ? 'Reading balance…'
-                      : 'Simulated: no tokens move'}
-                </strong>
-                <span>{formatCredits(value.acBalance)} AC</span>
-              </p>
-            </div>
-          }
+          description={paying.description}
+          context={paying.context}
         />
       ) : null}
     </FrontierContext.Provider>

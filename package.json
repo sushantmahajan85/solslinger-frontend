@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "assets": "node scripts/prepare-scene-assets.mjs"
+    "assets": "node scripts/prepare-scene-assets.mjs",
+    "music": "node scripts/split-lobby-music.mjs",
+    "items": "node scripts/prepare-item-art.mjs"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.15",

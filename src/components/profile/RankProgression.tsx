@@ -9,7 +9,7 @@ import type { Rank } from '@/lib/types';
 import styles from './Profile.module.css';
 
 const formatValue = (path: RankPathId, value: number) =>
-  RANK_PATHS[path].unit === 'ac' ? `${formatCredits(Math.round(value))} AC` : `$${value.toFixed(value >= 100 ? 0 : 2)}`;
+  RANK_PATHS[path].unit === 'ac' ? `${formatCredits(Math.round(value))} BC` : `$${value.toFixed(value >= 100 ? 0 : 2)}`;
 
 function PathCard({ progress, current, note }: { progress: PathProgress; current: Rank; note?: string }) {
   const config = RANK_PATHS[progress.path];
@@ -119,8 +119,8 @@ export function RankProgression() {
           current={me.rank}
           note={
             slingerUsd === null
-              ? 'Your $SLINGER balance could not be read right now; counted as $0 until it can.'
-              : `Read from your wallet and valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLINGER (sandbox price while no pool exists).`
+              ? 'Your $SLNGR balance could not be read right now; counted as $0 until it can.'
+              : `Read from your wallet and valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLNGR (sandbox price while no pool exists).`
           }
         />
       </div>

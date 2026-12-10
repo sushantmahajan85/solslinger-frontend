@@ -109,33 +109,33 @@ export function DuelResult({
         <dl className={styles.potTable}>
           <div>
             <dt>Your stake</dt>
-            <dd>{formatCredits(myStake)} AC</dd>
+            <dd>{formatCredits(myStake)} BC</dd>
           </div>
           <div>
             <dt>Gross pot</dt>
-            <dd>{formatCredits(pot)} AC</dd>
+            <dd>{formatCredits(pot)} BC</dd>
           </div>
           {!cancelled ? (
             <>
               <div>
                 <dt>County Tax (10%)</dt>
-                <dd>−{formatCredits(result.tax)} AC</dd>
+                <dd>−{formatCredits(result.tax)} BC</dd>
               </div>
               <div data-tone="gold">
                 <dt>Winner payout</dt>
-                <dd>{formatCredits(result.payout)} AC</dd>
+                <dd>{formatCredits(result.payout)} BC</dd>
               </div>
             </>
           ) : null}
           {result.bounty ? (
             <div data-tone="gold">
               <dt>{result.bounty.status === 'DEFENDED' ? 'Bounty kept + 25%' : 'Bounty reward'}</dt>
-              <dd>+{formatCredits(result.bounty.paid)} AC</dd>
+              <dd>+{formatCredits(result.bounty.paid)} BC</dd>
             </div>
           ) : null}
           <div data-tone={won ? 'good' : 'bad'}>
             <dt>Your balance now</dt>
-            <dd>{formatCredits(acBalance)} AC</dd>
+            <dd>{formatCredits(acBalance)} BC</dd>
           </div>
         </dl>
         {myMedals.length ? (

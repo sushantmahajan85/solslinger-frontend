@@ -12,90 +12,59 @@ import {
 export interface NavItem {
   href: string;
   label: string;
-  /** Longer name used in the menu drawer. */
+  /** Room name shown in the header. */
   title: string;
   icon: React.ReactNode;
-  /** Sidebar section heading. */
-  group: string;
-  /** Shown in the mobile bottom bar (the rest sit behind "More"). */
-  primary?: boolean;
   /**
-   * Milestone 2 funds Module 4 (Bank) first. Locked items stay in the nav with a
-   * lock + Coming soon badge, but they must not navigate.
+   * Milestone 2 funds Module 4 (Bank) first. A locked room shows Coming soon instead of its screen.
    */
   locked?: boolean;
   comingSoon?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: '/lobby', label: 'Frontier', title: 'Home · The Bloody Raven', icon: <HomeIcon size={18} />, group: 'The Saloon', primary: true },
-  { href: '/bank', label: 'Bank', title: 'Credits & Wallet', icon: <CoinsIcon size={18} />, group: 'The Saloon', primary: true },
+  { href: '/lobby', label: 'Frontier', title: 'Home · The Bloody Raven', icon: <HomeIcon size={18} /> },
+  { href: '/bank', label: 'Bank', title: 'The Bank', icon: <CoinsIcon size={18} /> },
   {
     href: '/profile',
     label: 'Profile',
     title: 'Profile & Posse Pass',
     icon: <BadgeIcon size={18} />,
-    group: 'Your Outlaw',
-    primary: true,
   },
   {
     href: '/lounge',
     label: 'Lounge',
     title: 'Live Lounge',
     icon: <ChatIcon size={18} />,
-    group: 'Social',
-    primary: true,
   },
   {
     href: '/duels',
     label: 'Duels',
     title: 'High Noon Duels',
     icon: <RevolverIcon size={18} />,
-    group: 'Combat',
   },
   {
     href: '/bounties',
     label: 'Bounties',
     title: 'Bounty Board',
     icon: <PosterIcon size={18} />,
-    group: 'Combat',
   },
   {
     href: '/territories',
     label: 'Territories',
     title: 'Territory Conquest',
     icon: <MapIcon size={18} />,
-    group: 'Conquest',
   },
   {
     href: '/leaderboard',
     label: 'Leaderboard',
     title: 'Daily Leaderboard',
     icon: <TrophyIcon size={18} />,
-    group: 'Conquest',
   },
 ];
-
-export function comingSoonNotice(item: Pick<NavItem, 'title' | 'comingSoon'>) {
-  return {
-    tone: 'coming-soon' as const,
-    eyebrow: 'Coming soon',
-    title: item.title,
-    message: item.comingSoon ?? 'This room is still being wired.',
-    duration: 5200,
-  };
-}
 
 export function navItemForPath(pathname: string) {
   return NAV_ITEMS.find((item) => isActive(pathname, item.href));
 }
-
-/** Items in sidebar order, bundled under their section headings. */
-export const NAV_GROUPS = NAV_ITEMS.reduce<{ group: string; items: NavItem[] }[]>((groups, item) => {
-  const last = groups[groups.length - 1];
-  if (last?.group === item.group) last.items.push(item);
-  else groups.push({ group: item.group, items: [item] });
-  return groups;
-}, []);
 
 export const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);

@@ -41,7 +41,7 @@ export function BountyRules() {
       <ul className={f.ruleList}>
         <li>
           <span>
-            <strong>One claim or defense per player per day.</strong> Resets at midnight UTC with a fresh board.
+            <strong>One claim or defense per player per day.</strong> Resets at midnight Eastern Time with a fresh board.
           </span>
         </li>
         <li>
@@ -51,7 +51,7 @@ export function BountyRules() {
         </li>
         <li>
           <span>
-            Default stake is the <strong>Saloon Table</strong>. Hunters must hold {BOUNTY.hunterMinimum.toLocaleString('en-US')} AC; targets can stake up to their
+            Default stake is the <strong>Saloon Table</strong>. Hunters must hold {BOUNTY.hunterMinimum.toLocaleString('en-US')} BC; targets can stake up to their
             available balance.
           </span>
         </li>
@@ -81,7 +81,7 @@ export function CowardTaxRules() {
       <ul className={f.ruleList}>
         <li>
           <span>
-            Fine of <strong>max({BOUNTY.cowardMinimum} AC, {BOUNTY.cowardRate * 100}% of the stolen bounty)</strong>, moved from the hunter to the challenger.
+            Fine of <strong>max({BOUNTY.cowardMinimum} BC, {BOUNTY.cowardRate * 100}% of the stolen bounty)</strong>, moved from the hunter to the challenger.
           </span>
         </li>
         <li>

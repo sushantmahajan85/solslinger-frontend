@@ -28,14 +28,14 @@ export type RankPathId = 'credits' | 'wallet';
 /** Two independent ways to rank up. A player holds the higher of the two. */
 export const RANK_PATHS: Record<RankPathId, { label: string; short: string; unit: 'ac' | 'usd'; thresholds: Record<Rank, number> }> = {
   credits: {
-    label: 'Lifetime Alpha Credits',
-    short: 'Alpha Credits path',
+    label: 'Lifetime Bullet Chips',
+    short: 'Bullet Chips path',
     unit: 'ac',
     thresholds: { GREENHORN: 0, DRIFTER: 20_000, OUTLAW: 35_000, GUNSLINGER: 50_000, LEGEND: 100_000 },
   },
   wallet: {
-    label: '$SLINGER wallet value',
-    short: '$SLINGER path',
+    label: '$SLNGR wallet value',
+    short: '$SLNGR path',
     unit: 'usd',
     thresholds: { GREENHORN: 0, DRIFTER: 10, OUTLAW: 50, GUNSLINGER: 150, LEGEND: 500 },
   },
@@ -79,7 +79,7 @@ export const POSSE_PASS_BENEFITS = [
   { title: 'Verified badge', detail: 'A brass seal beside your name everywhere in the Territories.' },
   { title: '12-image hidden Profile Canvas', detail: 'A private gallery, opened only to outlaws you share a drink with.' },
   { title: '+5% daily point boost', detail: 'Added to every point you earn toward the daily leaderboard.' },
-  { title: 'Higher daily Alpha Credits drops', detail: 'Your Daily Drop pays out at the Posse rate.' },
+  { title: 'Higher daily Bullet Chips drops', detail: 'Your Daily Drop pays out at the Posse rate.' },
   { title: '15 teaser peeks per day', detail: 'Up from 5 — flash more avatars in the Live Lounge.' },
 ];
 
@@ -89,6 +89,17 @@ export const PARDON = {
   traitorRemove: 0.03,
   traitorAdd: 0.015,
 };
+
+/** What a Syndicate Pardon changes, shown before the player pays. */
+export const PARDON_TERMS = [
+  `You cannot switch factions again for ${PARDON.lockDays} days.`,
+  'Your rank stays exactly as it is.',
+  'Your Bullet Chips stay exactly as they are.',
+  'Your items stay with you.',
+  `A Traitor Penalty hits the territory map: −${PARDON.traitorRemove * 100}% sector control for your old faction, +${
+    PARDON.traitorAdd * 100
+  }% for your new one, marked as “Stolen Intel”.`,
+];
 
 /* ---------------------------------------------------------------- Live Lounge (Module 1) */
 

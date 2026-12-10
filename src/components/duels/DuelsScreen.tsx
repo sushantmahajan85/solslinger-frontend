@@ -101,7 +101,7 @@ function ChallengeDialog({
           <label key={t.id} data-checked={t.id === tierId}>
             <input type="radio" name="challenge-tier" className="visually-hidden" checked={t.id === tierId} onChange={() => onTier(t.id)} />
             <span>{t.name}</span>
-            <strong>{formatCredits(t.stake)} AC</strong>
+            <strong>{formatCredits(t.stake)} BC</strong>
           </label>
         ))}
       </fieldset>
@@ -109,19 +109,19 @@ function ChallengeDialog({
       <dl className={styles.potTable}>
         <div>
           <dt>Required from each of you</dt>
-          <dd>{formatCredits(tier.stake)} AC</dd>
+          <dd>{formatCredits(tier.stake)} BC</dd>
         </div>
         <div>
           <dt>Gross pot</dt>
-          <dd>{formatCredits(math.pot)} AC</dd>
+          <dd>{formatCredits(math.pot)} BC</dd>
         </div>
         <div>
           <dt>County Tax ({COUNTY_TAX * 100}%)</dt>
-          <dd>−{formatCredits(math.tax)} AC</dd>
+          <dd>−{formatCredits(math.tax)} BC</dd>
         </div>
         <div data-tone="gold">
           <dt>Winner receives</dt>
-          <dd>{formatCredits(math.payout)} AC</dd>
+          <dd>{formatCredits(math.payout)} BC</dd>
         </div>
       </dl>
       {cooldownLeft > 0 ? (
@@ -129,7 +129,7 @@ function ChallengeDialog({
           Rematch cooldown with {opponent.username}: {formatShortDuration(cooldownLeft)} left. Same pair, 90 minutes between series.
         </p>
       ) : null}
-      {!iCan ? <p className={f.warning}>You hold {formatCredits(acBalance)} AC. This tier needs {formatCredits(tier.stake)} AC.</p> : null}
+      {!iCan ? <p className={f.warning}>You hold {formatCredits(acBalance)} BC. This tier needs {formatCredits(tier.stake)} BC.</p> : null}
       <p className={f.fine}>Both stakes go into escrow when they accept. If they cannot cover the stake, the server says so.</p>
 
       {waiting ? (

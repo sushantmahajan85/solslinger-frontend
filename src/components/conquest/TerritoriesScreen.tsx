@@ -7,7 +7,7 @@ import { ClockIcon, FlagIcon, TrophyIcon, UsersIcon } from '@/components/ui/Icon
 import { api } from '@/lib/api';
 import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, FACTION_SLUG, PARDON, SWEEP, TERRITORIES, themeFromSlug, type TerritoryId } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
+import { msUntilEasternMidnight, useNow } from '@/lib/frontier/hooks';
 import { formatCountdown, formatCredits } from '@/lib/format';
 import type { FactionTheme, TerritoryMap } from '@/lib/types';
 import styles from './Conquest.module.css';
@@ -254,7 +254,7 @@ function TerritoryDetails({ id, map }: { id: TerritoryId; map: TerritoryMap | nu
             </li>
           ))}
         </ul>
-        <p className={f.fine}>{map?.sweptDay ? `Control shown from the sweep of ${map.sweptDay}.` : 'No sweep has run yet; the first one is at midnight UTC.'}</p>
+        <p className={f.fine}>{map?.sweptDay ? `Control shown from the sweep of ${map.sweptDay}.` : 'No sweep has run yet; the first one is at midnight Eastern Time.'}</p>
       </section>
     </div>
   );
@@ -285,7 +285,7 @@ function LedgerSweep({ now, map }: { now: number | null; map: TerritoryMap | nul
           </h2>
         </div>
         <span className={`${f.chip} ${f.chipGold}`}>
-          <ClockIcon size={12} /> Next sweep in <strong className={f.mono}>{now ? formatCountdown(msUntilUtcMidnight(now)) : '--:--:--'}</strong>
+          <ClockIcon size={12} /> Next sweep in <strong className={f.mono}>{now ? formatCountdown(msUntilEasternMidnight(now)) : '--:--:--'}</strong>
         </span>
       </div>
 

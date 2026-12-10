@@ -10,21 +10,11 @@ import { Checkbox } from '@/components/ui/Field';
 import { AlertIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, LockIcon } from '@/components/ui/Icons';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
-import { FACTION_NAME, FACTION_ORDER, FACTION_SLUG, PARDON, themeFromSlug } from '@/lib/frontier/config';
+import { FACTION_NAME, FACTION_ORDER, FACTION_SLUG, PARDON, PARDON_TERMS, themeFromSlug } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { formatUsd } from '@/lib/format';
 import type { Character, FactionTheme } from '@/lib/types';
 import styles from './Profile.module.css';
-
-const PARDON_TERMS = [
-  `You cannot switch factions again for ${PARDON.lockDays} days.`,
-  'Your rank stays exactly as it is.',
-  'Your Alpha Credits stay exactly as they are.',
-  'Your items stay with you.',
-  `A Traitor Penalty hits the territory map: −${PARDON.traitorRemove * 100}% sector control for your old faction, +${
-    PARDON.traitorAdd * 100
-  }% for your new one, marked as “Stolen Intel”.`,
-];
 
 function PardonDialog({ onClose }: { onClose: () => void }) {
   const { me, characters, priceOf, pay } = useFrontier();
@@ -200,7 +190,7 @@ function PardonDialog({ onClose }: { onClose: () => void }) {
               </span>
             </li>
             <li>
-              <span>Rank, Alpha Credits and items carry over unchanged.</span>
+              <span>Rank, Bullet Chips and items carry over unchanged.</span>
             </li>
             <li>
               <span>

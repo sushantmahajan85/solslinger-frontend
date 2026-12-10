@@ -88,7 +88,7 @@ export function QuickDraw() {
         {result && !result.falseStartBy ? <div className={styles.muzzle} data-side={iWon ? 'me' : 'them'} aria-hidden="true" key={result.n} /> : null}
         <header className={styles.duelTop}>
           <span className={styles.duelTier}>
-            {TIER_LABEL[live.tier]} · your stake {formatCredits(myStake)} AC
+            {TIER_LABEL[live.tier]} · your stake {formatCredits(myStake)} BC
           </span>
           <span className={styles.duelRound}>Round {Math.min(current?.n ?? 1, 3)} of 3 · best of 3</span>
           <Button variant="ghost" data-leave onClick={() => setConfirmLeave(true)}>
@@ -170,7 +170,7 @@ export function QuickDraw() {
           void forfeit();
         }}
       >
-        <p>Leaving or disconnecting counts as an automatic forfeit. You lose your {formatCredits(myStake)} AC stake.</p>
+        <p>Leaving or disconnecting counts as an automatic forfeit. You lose your {formatCredits(myStake)} BC stake.</p>
       </ConfirmDialog>
     </dialog>
   );

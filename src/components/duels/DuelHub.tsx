@@ -117,7 +117,7 @@ export function DuelHub({ children }: { children: React.ReactNode }) {
       toast.show({
         tone: 'success',
         eyebrow: 'High-Roller Showdown',
-        title: `${event.winner.username ?? 'An outlaw'} won ${formatCredits(event.payout)} AC`,
+        title: `${event.winner.username ?? 'An outlaw'} won ${formatCredits(event.payout)} BC`,
         message: `${event.loser.username ?? 'Their rival'} walks out lighter.`,
         duration: 8000,
       });
@@ -238,7 +238,7 @@ export function DuelHub({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <p className={f.muted}>
-            {TIER_LABEL[invite.tier]} · your stake {formatCredits(invite.opponentStake)} AC, theirs {formatCredits(invite.challengerStake)} AC. Best two of three;
+            {TIER_LABEL[invite.tier]} · your stake {formatCredits(invite.opponentStake)} BC, theirs {formatCredits(invite.challengerStake)} BC. Best two of three;
             the winner takes the pot minus the 10% County Tax.
           </p>
           {invite.kind === 'REVENGE' ? (

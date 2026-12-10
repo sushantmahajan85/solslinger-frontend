@@ -169,7 +169,6 @@ function Countdown({ until, onDone }: { until: string; onDone: () => void }) {
 /** Balance, daily drop and rank ladder: visible above every tab. */
 export function VaultHero({ data, token, refresh }: { data: BankData; token: string; refresh: () => Promise<void> }) {
   const { wallet, drop, dropTable } = data.summary;
-  const stacked = drop.days?.length ?? 1;
   const toast = useToast();
   const [claiming, setClaiming] = useState(false);
   const myRank = dropTable.findIndex((row) => row.rank === drop.rank);
@@ -178,7 +177,7 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
     setClaiming(true);
     try {
       const { claimed } = await api.claimDailyDrop(token);
-      toast.show({ tone: 'success', title: `${formatCredits(claimed)} AC collected` });
+      toast.show({ tone: 'success', title: `${formatCredits(claimed)} BC collected` });
     } catch (err) {
       toast.show({ tone: 'error', title: 'Drop not collected', message: (err as Error).message });
     } finally {
@@ -199,12 +198,12 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
             In your vault
           </h2>
           <p className={styles.balance}>
-            <Counted value={wallet.balance} /> <span>AC</span>
+            <Counted value={wallet.balance} /> <span>BC</span>
           </p>
           <StatusIndicator tone={wallet.reconciled ? 'success' : 'error'}>
             {wallet.reconciled
               ? `Matches the ledger (${wallet.ledgerEntries} entries)`
-              : `Ledger sum is ${formatCredits(wallet.ledgerSum)} AC — does not match`}
+              : `Ledger sum is ${formatCredits(wallet.ledgerSum)} BC — does not match`}
           </StatusIndicator>
           <div className={styles.bars} aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -225,16 +224,11 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
             <h2 id="drop-heading" className={styles.overline}>
               Daily drop
             </h2>
-            <strong className={styles.dropAmount}>+{formatCredits(drop.amount)} AC</strong>
+            <strong className={styles.dropAmount}>+{formatCredits(drop.amount)} BC</strong>
           </div>
-          {drop.claimable && stacked > 1 ? (
-            <p className={styles.note}>
-              {stacked} days stacked · {formatCredits(drop.perDay ?? drop.amount / stacked)} AC each
-            </p>
-          ) : null}
           {drop.claimable ? (
             <Button onClick={() => void claim()} loading={claiming} loadingLabel="Collecting" fullWidth>
-              {stacked > 1 ? `Collect ${stacked} days` : 'Collect today’s drop'}
+              Collect today’s drop
             </Button>
           ) : (
             <p className={styles.note}>
@@ -244,7 +238,7 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
             </p>
           )}
           {drop.nextClaimAt ? <Countdown until={drop.nextClaimAt} onDone={refresh} /> : null}
-          <p className={styles.fine}>One per wallet per day (UTC), from Day 2. Missed days stack until you collect.</p>
+          <p className={styles.fine}>One per wallet per day (resets at midnight Eastern Time), from Day 2. Collect it today or it is gone.</p>
         </div>
       </section>
 
@@ -261,7 +255,7 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
                   {row.rank.charAt(0)}
                 </span>
                 <span className={styles.rankName}>{titleCase(row.rank)}</span>
-                <span className={styles.rankDrop}>{formatCredits(row.amount)} AC</span>
+                <span className={styles.rankDrop}>{formatCredits(row.amount)} BC</span>
                 {state === 'current' ? <span className={styles.you}>You</span> : null}
               </li>
             );

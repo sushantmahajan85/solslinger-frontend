@@ -10,14 +10,55 @@ import type { BankData } from './useBankData';
 import styles from './Bank.module.css';
 
 export function ReceiptsTab({ data }: { data: BankData }) {
-  const { payments, catalog } = data;
+  const { catalog } = data;
   const { symbol, decimals } = catalog.token;
+  // Real and simulated receipts are never listed together.
+  const [kind, setKind] = useState<'live' | 'sandbox'>('live');
+  const payments = kind === 'live' ? data.payments : data.sandboxPayments;
+  const showSegments = Boolean(catalog.sandbox) || data.sandboxPayments.length > 0;
   // The newest receipt starts open; an empty string means all closed.
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ?? payments[0]?.id;
 
+  const segments = showSegments ? (
+    <div role="tablist" aria-label="Receipt type" className={styles.segments}>
+      {(
+        [
+          ['live', 'Live', data.payments.length],
+          ['sandbox', 'Sandbox', data.sandboxPayments.length],
+        ] as const
+      ).map(([id, label, count]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={kind === id}
+          onClick={() => {
+            setKind(id);
+            setOpenId(null);
+          }}
+        >
+          {label}
+          <span className={styles.tabCount}>{count}</span>
+        </button>
+      ))}
+    </div>
+  ) : null;
+
   if (!payments.length) {
-    return <StatePanel title="No receipts yet" message="Buy something at the counter to see how it is split." />;
+    return (
+      <>
+        {segments}
+        <StatePanel
+          title={kind === 'live' ? 'No receipts yet' : 'No sandbox receipts yet'}
+          message={
+            kind === 'live'
+              ? 'Buy something at the counter to see how it is split.'
+              : 'Turn on Sandbox mode and simulate a payment at the Counter.'
+          }
+        />
+      </>
+    );
   }
 
   // Base units are summed as integers so the totals are exact.
@@ -35,8 +76,10 @@ export function ReceiptsTab({ data }: { data: BankData }) {
 
   return (
     <>
+      {segments}
       <h2 className={styles.fine}>
-        Totals in {symbol} across {payments.length} {payments.length === 1 ? 'payment' : 'payments'} (simulated)
+        Totals in {symbol} across {payments.length} {payments.length === 1 ? 'payment' : 'payments'}
+        {kind === 'sandbox' ? ' (sandbox: nothing real moved)' : ''}
       </h2>
       <ul className={styles.totals}>
         {totals.map((total) => (
@@ -62,7 +105,7 @@ export function ReceiptsTab({ data }: { data: BankData }) {
                 <strong>{payment.label}</strong>
                 <span className={styles.fine}>
                   {payment.settledAt ? formatDateTime(payment.settledAt) : null} · {formatUsd(payment.usdCents)} ·{' '}
-                  {payment.mode}
+                  {payment.mode === 'mock' ? 'Sandbox' : payment.mode}
                 </span>
               </span>
               <strong className={styles.number}>

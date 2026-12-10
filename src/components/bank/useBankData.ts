@@ -8,17 +8,28 @@ export interface BankData {
   summary: WalletSummary;
   ledger: LedgerEntry[];
   catalog: PaymentCatalog;
+  /** Real receipts only. */
   payments: Payment[];
+  /** Simulated (sandbox) receipts, kept apart from the real ones. */
+  sandboxPayments: Payment[];
 }
 
 async function loadBank(token: string): Promise<BankData> {
   const summary = await api.wallet(token);
-  const [{ entries }, catalog, { payments }] = await Promise.all([
+  const [{ entries }, catalog, live, sandbox] = await Promise.all([
     api.ledger(token),
     api.paymentCatalog(token),
     api.payments(token),
+    api.payments(token, 'sandbox'),
   ]);
-  return { summary, ledger: entries, catalog, payments };
+  // Each list is also filtered here, so a sandbox receipt can never appear among the real ones.
+  return {
+    summary,
+    ledger: entries,
+    catalog,
+    payments: live.payments.filter((p) => p.mode !== 'mock'),
+    sandboxPayments: sandbox.payments.filter((p) => p.mode === 'mock'),
+  };
 }
 
 /** Everything the Bank shows. `refresh` reloads it without blanking the screen. */

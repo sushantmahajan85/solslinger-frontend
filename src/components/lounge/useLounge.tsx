@@ -384,7 +384,7 @@ export function LoungeProvider({ children }: { children: React.ReactNode }) {
             toast.show({
               tone: 'info',
               title: 'No peeks left today',
-              message: `You have used all ${peekLimit} teaser peeks. They refill at midnight UTC${peekLimit < 15 ? ', or get 15 a day with the Posse Pass' : ''}.`,
+              message: `You have used all ${peekLimit} teaser peeks. They refill at midnight Eastern Time${peekLimit < 15 ? ', or get 15 a day with the Posse Pass' : ''}.`,
             });
           } else if (err instanceof ApiError && err.code === 'NO_TEASER') {
             toast.show({ tone: 'info', title: 'No teaser photo yet', message: 'This outlaw has not put up a teaser photo.' });

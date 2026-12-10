@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { BOUNTY, cowardTax, duelMath, tierById } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { formatShortDuration, msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
+import { formatShortDuration, msUntilEasternMidnight, useNow } from '@/lib/frontier/hooks';
 import { formatCountdown, formatCredits } from '@/lib/format';
 import type { BountyBoard, BountyCard, RevengeCard } from '@/lib/types';
 import { useDuelHub } from './DuelHub';
@@ -65,7 +65,7 @@ function BountyDetails({ bounty, board, onClose }: { bounty: BountyCard; board: 
           </Button>
           {kind === 'claim' ? (
             <Button icon={<RevolverIcon size={16} />} loading={sending} disabled={!canHunt || waiting} onClick={() => void hunt()}>
-              Start the hunt · {formatCredits(saloon.stake)} AC
+              Start the hunt · {formatCredits(saloon.stake)} BC
             </Button>
           ) : null}
         </>
@@ -86,22 +86,22 @@ function BountyDetails({ bounty, board, onClose }: { bounty: BountyCard; board: 
         <div data-tone="gold">
           <dt>Bounty</dt>
           <dd>
-            {formatCredits(bounty.ac)} AC + {bounty.renown} Renown
+            {formatCredits(bounty.ac)} BC + {bounty.renown} Renown
           </dd>
         </div>
         <div>
           <dt>Stake</dt>
           <dd>
-            {saloon.name}: hunter {formatCredits(saloon.stake)} AC, target up to {formatCredits(saloon.stake)} AC
+            {saloon.name}: hunter {formatCredits(saloon.stake)} BC, target up to {formatCredits(saloon.stake)} BC
           </dd>
         </div>
         <div>
           <dt>Duel winner payout (full stakes)</dt>
-          <dd>{formatCredits(math.payout)} AC</dd>
+          <dd>{formatCredits(math.payout)} BC</dd>
         </div>
         <div>
           <dt>Stand Your Ground bonus</dt>
-          <dd>+{formatCredits(Math.round(bounty.ac * BOUNTY.standYourGroundBonus))} AC if the target wins</dd>
+          <dd>+{formatCredits(Math.round(bounty.ac * BOUNTY.standYourGroundBonus))} BC if the target wins</dd>
         </div>
       </dl>
 
@@ -109,8 +109,8 @@ function BountyDetails({ bounty, board, onClose }: { bounty: BountyCard; board: 
         <p className={f.note}>A hunter from another faction can call you out today. Win and you keep the bounty plus 25%; lose and you get one revenge shot.</p>
       ) : null}
       {kind === 'blocked' ? <p className={f.warning}>Same-faction hunting is blocked. This one rides with your posse.</p> : null}
-      {huntBlocked ? <p className={f.warning}>Hunters must hold {formatCredits(board.hunterMinimum)} AC. You have {formatCredits(acBalance)} AC.</p> : null}
-      {board.actionUsed && bounty.status === 'OPEN' ? <p className={f.note}>You have used today&apos;s bounty action. The board resets at midnight UTC.</p> : null}
+      {huntBlocked ? <p className={f.warning}>Hunters must hold {formatCredits(board.hunterMinimum)} BC. You have {formatCredits(acBalance)} BC.</p> : null}
+      {board.actionUsed && bounty.status === 'OPEN' ? <p className={f.note}>You have used today&apos;s bounty action. The board resets at midnight Eastern Time.</p> : null}
       {bounty.status !== 'OPEN' ? <p className={f.note}>Settled today: {bounty.status === 'CLAIMED' ? 'claimed by a hunter' : 'defended by the target'}.</p> : null}
       {waiting ? (
         <p className={styles.inviteLine} role="status">
@@ -167,7 +167,7 @@ function RevengeDialog({ debt, onClose }: { debt: RevengeCard; onClose: () => vo
         </li>
         <li>
           <span>
-            If {hunter?.username} declines, lets it ring out (60 s) or disconnects: a Coward Tax of <strong>{formatCredits(fine)} AC</strong> moves to you and
+            If {hunter?.username} declines, lets it ring out (60 s) or disconnects: a Coward Tax of <strong>{formatCredits(fine)} BC</strong> moves to you and
             they wear the Yellow-Belly for 24 hours.
           </span>
         </li>
@@ -198,7 +198,7 @@ export function BountiesScreen() {
   const [board, setBoard] = useState<BountyBoard | null>(null);
   const [details, setDetails] = useState<BountyCard | null>(null);
   const [revenge, setRevenge] = useState<RevengeCard | null>(null);
-  const resetIn = now ? msUntilUtcMidnight(now) : null;
+  const resetIn = now ? msUntilEasternMidnight(now) : null;
 
   const load = useCallback(() => {
     api
@@ -232,7 +232,7 @@ export function BountiesScreen() {
       <PageHeader
         eyebrow="Module 2 · Daily System Bounties"
         title="The Bounty Board"
-        description="Every day at midnight UTC the county pins Alpha Credits and Renown on one outlaw from each faction. One claim or defense per outlaw, per day."
+        description="Every day at midnight Eastern Time the county pins Bullet Chips and Renown on one outlaw from each faction. One claim or defense per outlaw, per day."
         actions={
           <Link href="/duels" className={styles.headerLink}>
             <RevolverIcon size={16} /> Duel Lobby
@@ -274,7 +274,7 @@ export function BountiesScreen() {
                   <span className={styles.posterName}>{target.username}</span>
                   <FactionBadge faction={target.faction} />
                   <span className={styles.posterReward} data-pop="high">
-                    <strong>{formatCredits(bounty.ac)} AC</strong>
+                    <strong>{formatCredits(bounty.ac)} BC</strong>
                     <span>+{bounty.renown} Renown</span>
                   </span>
                   <span className={styles.posterMeta}>
@@ -292,7 +292,7 @@ export function BountiesScreen() {
       ) : (
         <EmptyState
           title={board ? 'No bounties posted yet' : 'Reading the board…'}
-          message={board ? 'The county pins new bounties at midnight UTC.' : undefined}
+          message={board ? 'The county pins new bounties at midnight Eastern Time.' : undefined}
           action={
             board && paymentCatalog?.demoTools ? (
               <Button
@@ -335,11 +335,11 @@ export function BountiesScreen() {
                     </div>
                     <div>
                       <dt>Original bounty</dt>
-                      <dd>{formatCredits(debt.bountyAc)} AC</dd>
+                      <dd>{formatCredits(debt.bountyAc)} BC</dd>
                     </div>
                     <div>
                       <dt>Revenge status</dt>
-                      <dd>{status === 'COWARD' ? `Coward Tax +${formatCredits(debt.fine ?? 0)} AC` : REVENGE_STATUS[status]}</dd>
+                      <dd>{status === 'COWARD' ? `Coward Tax +${formatCredits(debt.fine ?? 0)} BC` : REVENGE_STATUS[status]}</dd>
                     </div>
                     <div>
                       <dt>Time left</dt>

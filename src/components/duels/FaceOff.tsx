@@ -18,7 +18,7 @@ import styles from './FaceOff.module.css';
 /** Why this player cannot be called out at this stake right now, or null if they can. */
 function blockedBecause(stake: number, acBalance: number, cooldownUntil: number, now: number | null) {
   if (now !== null && cooldownUntil > now) return `Rematch in ${formatShortDuration(cooldownUntil - now)}`;
-  if (acBalance < stake) return `You need ${formatCredits(stake - acBalance)} more AC`;
+  if (acBalance < stake) return `You need ${formatCredits(stake - acBalance)} more BC`;
   return null;
 }
 
@@ -67,7 +67,7 @@ export function FaceOff({
         <span className={styles.rank}>
           <RankBadge rank={me.rank} />
         </span>
-        <span className={styles.purse}>{formatCredits(acBalance)} AC</span>
+        <span className={styles.purse}>{formatCredits(acBalance)} BC</span>
       </Fighter>
 
       <div className={styles.middle}>
@@ -79,7 +79,7 @@ export function FaceOff({
           {DUEL_TIERS.map((t) => (
             <button key={t.id} type="button" role="radio" aria-checked={t.id === tierId} className={styles.wager} data-tier={t.id} title={t.blurb} onClick={() => onTier(t.id)}>
               <span className={styles.chip} aria-hidden="true" />
-              <strong>{formatCredits(t.stake)} AC</strong>
+              <strong>{formatCredits(t.stake)} BC</strong>
               <span>{t.name}</span>
             </button>
           ))}
@@ -96,7 +96,7 @@ export function FaceOff({
           </div>
           <div data-tone="gold">
             <dt>Winner gets</dt>
-            <dd>{formatCredits(math.payout)} AC</dd>
+            <dd>{formatCredits(math.payout)} BC</dd>
           </div>
         </dl>
 

@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import type { WalletSummary } from '@/lib/types';
 import styles from './Lobby.module.css';
 
-/** Alpha Credits in the lobby HUD; the way into the Bank. */
+/** Bullet Chips in the lobby HUD; the way into the Bank. */
 export function CreditsChip() {
   const { token } = useSession();
   const [summary, setSummary] = useState<WalletSummary | null>(null);
@@ -32,7 +32,7 @@ export function CreditsChip() {
     <Link href="/bank" className={styles.credits}>
       <span className={styles.creditsText}>
         <span className={styles.creditsAmount}>
-          {summary ? `${formatCredits(summary.wallet.balance)} AC` : 'The Bank'}
+          {summary ? `${formatCredits(summary.wallet.balance)} BC` : 'The Bank'}
         </span>
         <span className={styles.creditsHint}>{summary?.drop.claimable ? 'Daily drop ready' : 'Open the Bank'}</span>
       </span>

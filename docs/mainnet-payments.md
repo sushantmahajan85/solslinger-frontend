@@ -1,6 +1,6 @@
-# Integrating real $SLINGER payments (mainnet) and the Posse Pass
+# Integrating real $SLNGR payments (mainnet) and the Posse Pass
 
-The backend now accepts **real $SLINGER payments on Solana mainnet** and stores the **Posse Pass** permanently on the
+The backend now accepts **real $SLNGR payments on Solana mainnet** and stores the **Posse Pass** permanently on the
 player. This doc covers what the frontend must change so a player can buy the pass with their own wallet.
 
 Backend reference: `solslinger-backend` `main`, commit `2721a5e`.
@@ -59,8 +59,8 @@ Errors always have this shape:
 {
   "mode": "mainnet",            // "mock" | "devnet" | "mainnet" | null (paid actions off)
   "demoTools": false,
-  "priceUsd": 0.1,              // USD per $SLINGER used for quotes
-  "token": { "symbol": "$SLINGER", "decimals": 6, "mint": "9uvp8ttXpm2VfQPy5VMtPrasD7ZHhs6U5TFsxHrLWGcE" },
+  "priceUsd": 0.1,              // USD per $SLNGR used for quotes
+  "token": { "symbol": "$SLNGR", "decimals": 6, "mint": "9uvp8ttXpm2VfQPy5VMtPrasD7ZHhs6U5TFsxHrLWGcE" },
   "vaultAddress": "8HairPuYDxe34G23C8JL1XXsytLuGUnwQPS7G5L4ATKZ",
   "split": [ { "leg": "BURN", "label": "Permanent token burn", "bps": 500 }, ... ],
   "actions": [
@@ -125,7 +125,7 @@ The transaction must contain:
 transaction code changes are needed. Only the copy changes (§5).
 
 The player needs, in the wallet they signed in with:
-- at least `amountBase` $SLINGER
+- at least `amountBase` $SLNGR
 - a little SOL for the network fee, plus about 0.002 SOL rent the very first time anyone pays (vault token
   account)
 
@@ -180,7 +180,7 @@ This is the **only source of truth** for the pass. Replace the local/mock `posse
 |---|---|
 | `GET /api/payments` | Settled receipts with legs (Receipts tab) |
 | `GET /api/payments/:id` | One receipt |
-| `GET /api/payments/balance` | The signed-in wallet's real $SLINGER balance `{ balance: { amount, amountBase } \| null }` |
+| `GET /api/payments/balance` | The signed-in wallet's real $SLNGR balance `{ balance: { amount, amountBase } \| null }` |
 | `GET /api/audit` | The player's last 100 audit rows (new events: `PAYMENT_QUOTED`, `PAYMENT_VERIFY_FAILED`, `PASS_GRANTED`, `PASS_ALREADY_OWNED`) |
 
 The `/api/admin/*` endpoints are server-to-server only (they need `x-admin-key`). **Never call them from the
@@ -263,7 +263,7 @@ the saved signature on every non-retryable error except 401 and 503 (so on all o
 | `components/bank/CounterTab.tsx` | On mainnet, list only the Posse Pass (§3.1). Drop "Its perks arrive with a later module" |
 | `components/bank/ReceiptsTab.tsx` | Show the explorer link for `mainnet` receipts too (`explorerTxUrl`) |
 | `components/bank/WalletFunds.tsx`, `FrontierProvider.tsx` | Read the real balance for `mainnet` (currently only `devnet`) |
-| `src/lib/slingerPay.ts` | Errors say "test $SLINGER" / "devnet faucet": use "Not enough $SLINGER in this wallet" / "You need a little SOL for the network fee" on mainnet |
+| `src/lib/slingerPay.ts` | Errors say "test $SLNGR" / "devnet faucet": use "Not enough $SLNGR in this wallet" / "You need a little SOL for the network fee" on mainnet |
 | `lib/frontier/FrontierProvider.tsx` | `posseOwned` = `profile.pass.owned`, not local state |
 | Profile / Allegiance | Show the pass from `profile.pass` (owned + granted date) and hide the buy button when owned |
 
@@ -271,7 +271,7 @@ the saved signature on every non-retryable error except 401 and 503 (so on all o
 
 ## 7. Test checklist
 
-Test on mainnet with a real wallet holding a little $SLINGER and SOL, and a small `SLINGER_PRICE_USD` agreed with
+Test on mainnet with a real wallet holding a little $SLNGR and SOL, and a small `SLINGER_PRICE_USD` agreed with
 the backend team.
 
 - [ ] Catalog shows `mode: "mainnet"`, and only the Posse Pass can be bought.

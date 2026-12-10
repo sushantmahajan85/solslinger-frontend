@@ -10,7 +10,7 @@ import { ClockIcon, MapIcon } from '@/components/ui/Icons';
 import { api } from '@/lib/api';
 import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, FACTION_SLUG, LOUNGE, POINTS, TERRITORIES } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
+import { msUntilEasternMidnight, useNow } from '@/lib/frontier/hooks';
 import { formatCountdown, formatCredits } from '@/lib/format';
 import type { FactionTheme, Leaderboard, MyPoints, PointsSourceId } from '@/lib/types';
 import styles from './Conquest.module.css';
@@ -77,7 +77,7 @@ export function LeaderboardScreen() {
       <PageHeader
         eyebrow="Module 5 · Daily Leaderboards"
         title="The Daily Ledger"
-        description="Every point earned today, ranked. The board closes at midnight UTC, when the Midnight Ledger Sweep moves the territory lines."
+        description="Every point earned today, ranked. The board closes at midnight Eastern Time, when the Midnight Ledger Sweep moves the territory lines."
         actions={
           <Link href="/territories" className={styles.headerLink}>
             <MapIcon size={16} /> Conquest map
@@ -87,7 +87,7 @@ export function LeaderboardScreen() {
 
       <div className={styles.boardBar}>
         <span className={f.chip}>
-          <ClockIcon size={12} /> Board closes in <strong className={f.mono}>{now ? formatCountdown(msUntilUtcMidnight(now)) : '--:--:--'}</strong>
+          <ClockIcon size={12} /> Board closes in <strong className={f.mono}>{now ? formatCountdown(msUntilEasternMidnight(now)) : '--:--:--'}</strong>
         </span>
         <span className={`${f.chip} ${f.chipGold}`}>
           You: {data?.me.position ? `#${data.me.position}` : 'unranked'} {board === 'global' ? 'overall' : `in ${FACTION_SHORT[board as FactionTheme]}`} ·{' '}
@@ -211,7 +211,7 @@ export function LeaderboardScreen() {
             <h2 id="wealth-title" className={f.panelSubtitle}>
               Multipliers
             </h2>
-            <p className={f.fine}>Applied as points are earned: the Posse Pass adds 5%, and holding Alpha Credits adds up to 15% (5% each at 25k, 50k and 100k AC).</p>
+            <p className={f.fine}>Applied as points are earned: the Posse Pass adds 5%, and holding Bullet Chips adds up to 15% (5% each at 25k, 50k and 100k BC).</p>
             <dl className={styles.breakdown}>
               <div>
                 <dt>Base points</dt>

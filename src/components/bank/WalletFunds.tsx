@@ -8,7 +8,7 @@ import { shortAddress } from '@/lib/format';
 import type { PaymentCatalog } from '@/lib/types';
 import styles from './Bank.module.css';
 
-/** The signed-in wallet's real $SLINGER holdings, read from Solana by the API. */
+/** The signed-in wallet's real $SLNGR holdings, read from Solana by the API. */
 export function WalletFunds({
   catalog,
   token,
@@ -23,7 +23,7 @@ export function WalletFunds({
   // undefined: still reading; null: the network did not answer.
   const [held, setHeld] = useState<string | null | undefined>(undefined);
   const toast = useToast();
-  // Devnet test mode only (API started with DEVNET=true): a faucet for test $SLINGER and fee SOL.
+  // Devnet test mode only (API started with DEVNET=true): a faucet for test $SLNGR and fee SOL.
   const faucet = catalog.mode === 'devnet' && catalog.demoTools;
   const [funding, setFunding] = useState(false);
   const [topUps, setTopUps] = useState(0);

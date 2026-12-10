@@ -32,7 +32,7 @@ Start the backend first (`npm run dev:memory` in `solslinger-backend` needs no M
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Base URL of the Express API, e.g. `http://localhost:4000` |
 | `NEXT_PUBLIC_ENABLE_DEV_WALLET` | `true` adds an in-browser **Burner Wallet** so the flow can be tested without an extension. Keep `false` in production. |
-| `NEXT_PUBLIC_LOBBY_MUSIC_URL` | Optional. A licensed audio file to loop in the lobby instead of the built-in score. |
+| `NEXT_PUBLIC_LOBBY_MUSIC_URL` | Optional. One audio file to loop in the lobby instead of the shuffled soundtrack parts. |
 
 ### Scripts
 
@@ -41,6 +41,8 @@ Start the backend first (`npm run dev:memory` in `solslinger-backend` needs no M
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
 | `npm run lint` / `typecheck` | ESLint and TypeScript checks |
 | `npm run assets` | Regenerates `public/brand` and `public/scene` from the original artwork in `assets-source/` |
+| `npm run items` | Builds the paid-item pictures in `public/items` from `assets-source/items` (cuts white backgrounds). |
+| `npm run music` | Cuts `assets-source/music` into the short parts the lobby shuffles (`public/music/lobby`). Needs ffmpeg. |
 
 ## Structure
 

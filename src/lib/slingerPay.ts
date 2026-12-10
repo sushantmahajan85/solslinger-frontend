@@ -86,8 +86,8 @@ async function sendTransfer(payment: Payment, wallet: WalletContextState, decima
   if (held < BigInt(payment.amountBase)) {
     throw new Error(
       devnet
-        ? 'Not enough test $SLINGER in this wallet. Use the devnet faucet first.'
-        : `Not enough $SLINGER in this wallet: this costs ${formatUnits(BigInt(payment.amountBase), decimals)}.`,
+        ? 'Not enough test $SLNGR in this wallet. Use the devnet faucet first.'
+        : `Not enough $SLNGR in this wallet: this costs ${formatUnits(BigInt(payment.amountBase), decimals)}.`,
     );
   }
   if ((await connection.getBalance(publicKey)) === 0) {

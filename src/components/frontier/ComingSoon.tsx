@@ -14,10 +14,7 @@ export function ComingSoon({ item }: { item: NavItem }) {
       <h1 className={styles.title}>{item.title}</h1>
       <p className={styles.copy}>{item.comingSoon ?? 'This room is still being wired.'}</p>
       <div className={styles.actions}>
-        <Link href="/bank" className={styles.primary}>
-          Open the Bank
-        </Link>
-        <Link href="/lobby" className={styles.ghost}>
+        <Link href="/lobby" className={styles.primary}>
           Back to the saloon
         </Link>
       </div>
