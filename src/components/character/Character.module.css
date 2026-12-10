@@ -201,7 +201,7 @@
 
 .dossierIntro {
   display: grid;
-  grid-template-columns: clamp(120px, 9vw, 168px) 1fr;
+  grid-template-columns: clamp(120px, 9vw, 168px) minmax(0, 1fr);
   align-items: end;
   gap: var(--space-6);
 }
@@ -322,8 +322,9 @@
 }
 
 @media (max-width: 1000px) {
+  /* minmax(0, …): a long name or the dossier never props the page wider than the screen. */
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .grid {
@@ -332,9 +333,36 @@
 
   .dossierColumn {
     position: static;
+    scroll-margin-top: var(--space-4);
   }
 
   .dossier {
     max-height: none;
+  }
+}
+
+/* Phones: a smaller portrait and tighter dossier padding, so the dossier fits a 320px screen. */
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(132px, 42vw), 1fr));
+    gap: var(--space-4) var(--space-3);
+  }
+
+  .dossierHeader,
+  .dossierFooter {
+    padding-inline: var(--space-4);
+  }
+
+  .dossierScroll {
+    padding: var(--space-4);
+  }
+
+  .dossierIntro {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .dossierIdentity {
+    overflow-wrap: anywhere;
   }
 }

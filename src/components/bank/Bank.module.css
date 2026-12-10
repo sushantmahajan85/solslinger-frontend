@@ -1124,6 +1124,22 @@
   }
 }
 
+/* The narrowest phones: tighter still, so the four tabs fit without scrolling. */
+@media (max-width: 340px) {
+  .tabs button {
+    flex: 1 1 auto;
+    gap: 3px;
+    padding: 0 5px;
+    font-size: 12px;
+  }
+
+  .tabCount {
+    min-width: 16px;
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+}
+
 /* ---- Sandbox: switch, receipt segments, duplicate-payment check ---- */
 .segments {
   display: inline-flex;

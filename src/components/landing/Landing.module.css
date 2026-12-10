@@ -713,3 +713,41 @@
     letter-spacing: 0.26em;
   }
 }
+
+/* Landscape phones: text and emblem side by side again, the emblem sized to the short screen, so the
+   Connect Wallet button is not two screens down. */
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-6);
+    padding-top: var(--space-2);
+  }
+
+  .art {
+    order: 0;
+  }
+
+  .float {
+    width: min(62vh, 230px);
+  }
+
+  .art::before {
+    width: min(84vh, 310px);
+  }
+
+  .art::after {
+    width: min(72vh, 270px);
+  }
+
+  .rays {
+    width: min(120vh, 440px);
+  }
+
+  .title {
+    font-size: clamp(28px, 8vh, 40px);
+  }
+
+  .lede {
+    font-size: 14px;
+  }
+}

@@ -781,6 +781,7 @@
 .placeName {
   font-family: var(--font-display);
   font-size: 15px;
+  white-space: nowrap;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -798,10 +799,16 @@
 .footerBar {
   position: absolute;
   left: var(--space-8);
+  right: var(--space-8);
   bottom: var(--space-6);
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  pointer-events: none;
+}
+
+.footerBar > * {
+  pointer-events: auto;
 }
 
 /* ---- Sandbox switch: simulate counter payments ---- */
@@ -1057,6 +1064,7 @@
 .identityName {
   font-family: var(--font-display);
   font-size: 14px;
+  white-space: nowrap;
   font-weight: 600;
   letter-spacing: 0.03em;
 }
@@ -1078,10 +1086,15 @@
   background: var(--faction-glow);
 }
 
+/* One line, cut with an ellipsis rather than running off the screen. */
 .hint {
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--text-sm);
   color: var(--text-2);
+  text-overflow: ellipsis;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
 }
 
 /* Letterboxed narrow screens: plaques shrink to glowing markers; the region itself stays tappable
@@ -1102,6 +1115,41 @@
   .hanging::before,
   .hanging::after {
     height: 14px;
+  }
+}
+
+/* Tablets: the room name goes, so the brand and the player chips never run into each other. */
+@media (max-width: 1000px) {
+  .hud {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .placeDivider,
+  .placeName {
+    display: none;
+  }
+}
+
+/* Landscape phones: a slimmer bar, so the chips do not sit on the station plaques. */
+@media (max-height: 500px) {
+  .hud {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .identityText,
+  .creditsHint {
+    display: none;
+  }
+
+  .identity {
+    height: 42px;
+    padding-right: 6px;
+  }
+
+  .footerBar {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-3);
   }
 }
 
@@ -1129,5 +1177,73 @@
     right: var(--space-4);
     bottom: var(--space-4);
     gap: var(--space-3);
+  }
+
+  /* Two short lines at most, so the bar stays as tall as its buttons and clear of the counter above. */
+  .hint {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+}
+
+/* Phones: compact chips so the avatar, balance and wallet all fit beside the logo. */
+@media (max-width: 480px) {
+  .hud {
+    gap: var(--space-2);
+  }
+
+  .place {
+    flex: none;
+  }
+
+  .place img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .profile {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .identity {
+    height: 40px;
+    padding: 0 4px;
+  }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .credits {
+    gap: 6px;
+    height: 40px;
+    padding: 0 10px;
+  }
+
+  .creditsAmount {
+    font-size: 13px;
+  }
+
+  .walletChip > button {
+    height: 40px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
+
+/* The narrowest phones: the logo steps aside; the room itself carries the brand. */
+@media (max-width: 360px) {
+  .place {
+    display: none;
+  }
+
+  .hud {
+    justify-content: flex-end;
   }
 }

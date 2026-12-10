@@ -22,7 +22,7 @@ export function ProfileBadge({ profile }: { profile: Profile }) {
         </span>
       </div>
       <CreditsChip />
-      <WalletChip />
+      <WalletChip className={styles.walletChip} />
     </div>
   );
 }
