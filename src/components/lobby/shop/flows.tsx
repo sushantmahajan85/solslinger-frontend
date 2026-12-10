@@ -386,7 +386,8 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
         {
           eyebrow: 'Who is it for',
           title: 'Choose an outlaw',
-          ready: Boolean(recipient) || standIn,
+          // Where the item is not on sale (mainnet), an unreachable search must not stop the walk to the closing notice.
+          ready: Boolean(recipient) || standIn || (Boolean(payBlocked) && players === null),
           body:
             standIn ? (
               <p className={styles.fine}>
@@ -456,7 +457,7 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
               <div className={styles.summary}>
                 {recipient ? <Initials name={nameOf(recipient)} faction={recipient.faction?.themeKey as FactionTheme | undefined} /> : null}
                 <p>
-                  A private bar invite for <strong>{recipient ? nameOf(recipient) : ''}</strong>
+                  A private bar invite for <strong>{recipient ? nameOf(recipient) : 'the outlaw you pick'}</strong>
                   <br />
                   {recipient?.faction?.name}
                 </p>
