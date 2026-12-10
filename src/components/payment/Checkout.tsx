@@ -629,7 +629,7 @@ export function Checkout({
         </div>
         {receipt.txSignature ? (
           <div>
-            <dt>Transaction</dt>
+            <dt>{isOnChain(receipt.mode) ? 'Transaction' : 'Tx hash (mock)'}</dt>
             <dd>
               <CopyValue value={receipt.txSignature} label="transaction signature" />
             </dd>
@@ -643,9 +643,10 @@ export function Checkout({
         <Button size="lg" fullWidth onClick={onClose}>
           Done
         </Button>
-        {receipt.txSignature && isOnChain(receipt.mode) ? (
+        {receipt.txSignature ? (
           <a className={styles.explorer} href={explorerTxUrl(receipt.txSignature, receipt.mode)} target="_blank" rel="noreferrer">
-            View on Solana Explorer <ExternalIcon size={13} />
+            {isOnChain(receipt.mode) ? 'View on Solana Explorer' : 'View on Solana Explorer (mock)'}{' '}
+            <ExternalIcon size={13} />
           </a>
         ) : null}
       </footer>
