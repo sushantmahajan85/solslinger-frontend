@@ -195,6 +195,16 @@ Real money has moved as soon as the wallet returns a signature. Store `{ payment
 done by `signPayment()` in `localStorage` under `solslinger.pending-payments`), then confirm. On page load,
 `recoverPending()` finishes any signed-but-unconfirmed payment. Keep that call on the bank and profile pages.
 
+### 4.1b Lost connection or lost signature
+
+`POST /api/payments` now returns the **same open quote** for the same action and price while it is unpaid, for every
+action. `signPayment()` reuses the signature saved for that quote, so a retry never sends a second transfer.
+
+If the signature itself was lost (the wallet sent the transfer but the app never got it, or browser storage was
+cleared), call `POST /api/payments/recheck` (`api.recheckPayments`). The API finds the transfer on-chain by its memo
+`solslinger:<paymentId>` and settles it; it returns the payments it settled. The Bank and the lobby counter call it
+when they open. It is rate-limited to one look per 20 seconds per player.
+
 ### 4.2 Never pay the same quote twice
 Because the server reuses an open pass quote, the same `payment.id` can come back after a page reload. **Before
 opening the wallet**, check whether that `payment.id` already has a saved signature in the pending list:
