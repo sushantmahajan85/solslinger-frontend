@@ -64,7 +64,10 @@ export function BankScreen() {
     (item) => item.id !== 'proof' || (data?.catalog.demoTools && data.catalog.mode !== 'mainnet'),
   );
   const mode = data?.catalog.mode;
-  const counts: Partial<Record<TabId, number>> = data ? { receipts: data.payments.length, ledger: data.ledger.length } : {};
+  // The Receipts badge counts every receipt you can open: real and sandbox (the tab shows the split).
+  const counts: Partial<Record<TabId, number>> = data
+    ? { receipts: data.payments.length + data.sandboxPayments.length, ledger: data.ledger.length }
+    : {};
 
   return (
     <div className={styles.shell} data-faction={profile?.faction?.themeKey}>
