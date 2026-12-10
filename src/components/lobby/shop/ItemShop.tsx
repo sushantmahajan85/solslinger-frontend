@@ -52,7 +52,7 @@ const ITEMS: { id: PaidActionId; name: string; blurb: string; Flow: (props: Flow
  * and the walkthrough's last step opens the shared checkout.
  */
 export function ItemShop() {
-  const { token, profile } = useSession();
+  const { token, profile, setProfile } = useSession();
   const toast = useToast();
   const [catalog, setCatalog] = useState<PaymentCatalog | null>(null);
   // Fallback for an API without profile.pass: a settled pass receipt.
@@ -101,6 +101,27 @@ export function ItemShop() {
       cancelled = true;
     };
   }, [fetchBank]);
+
+  // A payment whose transfer went through while the connection was down: the API finds it on-chain by its memo.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    api
+      .recheckPayments(token)
+      .then(async ({ payments }) => {
+        if (cancelled || !payments.length) return;
+        toast.show({ tone: 'success', title: 'Earlier payment confirmed', message: payments.map((p) => p.label).join(', ') });
+        await api
+          .me(token)
+          .then(({ profile: next }) => setProfile(next))
+          .catch(() => undefined);
+        await load();
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [token, toast, setProfile, load]);
 
   const actionOf = (id: PaidActionId) => catalog?.actions.find((action) => action.id === id) ?? null;
 

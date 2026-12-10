@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Spinner } from '@/components/ui/Spinner';
 import { StatePanel } from '@/components/ui/Status';
 import { useToast } from '@/components/ui/Toast';
+import { api } from '@/lib/api';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
 import { useJourneyGuard, useSession } from '@/lib/session';
 import { useSandbox } from '@/lib/sandbox';
@@ -41,10 +42,16 @@ export function BankScreen() {
   const door = useVaultDoor(Boolean(data));
   const walletAddress = profile?.walletAddress;
 
-  // Finish any payment that was signed but never acknowledged (closed tab, dropped connection).
+  // Finish any payment that was signed but never acknowledged (closed tab, dropped connection). Two ways: confirm the
+  // signatures this browser saved, and ask the API to find transfers on-chain by their memo, which also covers a
+  // signature that was lost.
   useEffect(() => {
     if (!allowed || !token || !walletAddress) return;
-    void recoverPending(token, walletAddress).then((settled) => {
+    void Promise.all([
+      recoverPending(token, walletAddress),
+      api.recheckPayments(token).then((result) => result.payments).catch(() => []),
+    ]).then(([saved, found]) => {
+      const settled = [...saved, ...found.filter((p) => !saved.some((s) => s.id === p.id))];
       if (!settled.length) return;
       toast.show({ tone: 'success', title: 'Earlier payment confirmed', message: settled.map((p) => p.label).join(', ') });
       void refresh();

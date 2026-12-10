@@ -175,6 +175,8 @@ export const api = {
   /** Real receipts by default; `sandbox` lists the simulated ones, which are kept apart. */
   payments: (token: string, kind: 'live' | 'sandbox' = 'live') =>
     request<{ payments: Payment[] }>(`/payments${kind === 'sandbox' ? '?kind=sandbox' : ''}`, { token }),
+  /** Settles unpaid quotes whose transfer is already on-chain (a dropped connection, a lost signature). */
+  recheckPayments: (token: string) => post<{ payments: Payment[] }>('/payments/recheck', {}, token),
   audit: (token: string) => request<{ entries: AuditEntry[] }>('/audit', { token }),
   demoCounts: (token: string) => request<DemoCounts>('/demo/counts', { token }),
   demoNextDay: (token: string) => post<{ day: string }>('/demo/next-day', {}, token),
