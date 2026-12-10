@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import { Avatar, EmptyState, FactionBadge, frontierStyles as f } from '@/components/frontier/ui';
+import { Pick } from '@/components/payment/Pick';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Checkbox } from '@/components/ui/Field';
@@ -34,9 +35,12 @@ function PardonDialog({ onClose }: { onClose: () => void }) {
     pay('SYNDICATE_PARDON', {
       params: { faction: FACTION_SLUG[target], character: chosen.slug },
       context: (
-        <p className={f.note}>
-          {FACTION_NAME[me.faction]} → <strong>{FACTION_NAME[target]}</strong>, riding as <strong>{chosen.name}</strong>.
-        </p>
+        <Pick
+          label="Riding as"
+          media={<img src={chosen.portrait.srcSmall} alt="" width={chosen.portrait.width} height={chosen.portrait.height} />}
+          title={chosen.name}
+          detail={`${FACTION_NAME[me.faction]} → ${FACTION_NAME[target]}`}
+        />
       ),
       onSettled: () => {
         recordPardon(target, chosen.slug);

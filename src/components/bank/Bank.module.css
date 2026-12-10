@@ -1149,7 +1149,8 @@
   font-weight: 600;
 }
 
-.segments button[aria-selected='true'] {
+.segments button[aria-selected='true'],
+.segments button[aria-pressed='true'] {
   background: var(--gold-wash);
   color: var(--gold-bright);
 }
@@ -1159,3 +1160,260 @@
   outline-offset: 1px;
 }
 
+
+/* ---- Receipts: view switch and table view ---- */
+.receiptsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.receiptsBar > :last-child {
+  margin-left: auto;
+}
+
+/* The ledger's account-book card, scrolling sideways; it keeps the paper lines on phones too. */
+.receiptTableCard {
+  padding: 0;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.receiptTable {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.receiptTable th,
+.receiptTable td {
+  height: 50px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid rgba(120, 80, 30, 0.22);
+  color: #4b3518;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.receiptTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 44px;
+  border-bottom: 2px solid #8c2d1c;
+  background: #e6d3a4;
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: #6b2410;
+}
+
+/* The item stays in view while the rest scrolls. */
+.receiptTable tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid rgba(120, 80, 30, 0.3);
+  background: #eadbb2;
+}
+
+.receiptTable thead tr > :first-child {
+  z-index: 2;
+  background: #e0cb97;
+}
+
+.receiptTable tfoot tr > :first-child {
+  background: #e0cb97;
+}
+
+.receiptTable tbody th {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #2b1d0c;
+}
+
+.receiptTable tbody tr:hover > * {
+  background: #e3cf9f;
+}
+
+.receiptTable tfoot th,
+.receiptTable tfoot td {
+  border-top: 2px solid #8c2d1c;
+  border-bottom: 0;
+  background: #e0cb97;
+  font-weight: 700;
+  color: #2b1d0c;
+}
+
+.receiptTable .right {
+  text-align: right;
+}
+
+.legHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legHead .totalMark {
+  width: 10px;
+  height: 10px;
+}
+
+.strong {
+  font-weight: 700;
+  color: #2b1d0c;
+}
+
+.dim {
+  font-size: 11px;
+  font-weight: 500;
+  color: #8a6a3c;
+}
+
+.mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.copyCell,
+.txCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.txCell {
+  gap: 8px;
+}
+
+.copyButton {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #6b2410;
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  border-color: rgba(107, 36, 16, 0.35);
+  background: rgba(255, 248, 225, 0.5);
+}
+
+.copyButton:focus-visible {
+  outline: 2px solid #7a4b12;
+  outline-offset: 1px;
+}
+
+.statusTag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #8c1d12;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffdccf;
+}
+
+.statusTag[data-status='PENDING'] {
+  background: #7a5520;
+  color: #fbecc8;
+}
+
+/* Only phones need telling that the table scrolls sideways. */
+.swipeHint {
+  display: none;
+}
+
+/* Tablets: tighter cells so more columns fit. */
+@media (max-width: 900px) {
+  .receiptTable th,
+  .receiptTable td {
+    height: 44px;
+    padding: 0 var(--space-3);
+  }
+
+  .receiptTable tbody th {
+    font-size: 14px;
+  }
+}
+
+/* Phones: the item column scrolls with the rest, so it does not eat half the screen. */
+@media (max-width: 720px) {
+  .receiptsBar {
+    gap: var(--space-2);
+  }
+
+  .receiptsBar > :last-child {
+    margin-left: 0;
+  }
+
+  .receiptsBar .segments button {
+    min-height: 32px;
+    padding: 0 var(--space-3);
+  }
+
+  .swipeHint {
+    display: block;
+  }
+
+  .receiptTableCard {
+    border-width: 5px;
+    border-radius: 10px;
+  }
+
+  .receiptTable {
+    font-size: 12px;
+  }
+
+  .receiptTable th,
+  .receiptTable td {
+    height: 40px;
+    padding: 0 10px;
+  }
+
+  .receiptTable thead th {
+    height: 38px;
+    font-size: 11px;
+  }
+
+  .receiptTable tr > :first-child {
+    position: static;
+    border-right: 0;
+  }
+
+  .receiptTable tbody tr > :first-child {
+    background: transparent;
+  }
+
+  .receiptTable thead tr > :first-child {
+    background: #e6d3a4;
+  }
+
+  .receiptTable tbody tr:hover > :first-child {
+    background: #e3cf9f;
+  }
+
+  .receiptTable tbody th {
+    font-size: 13px;
+  }
+
+  .receiptTable .mono {
+    font-size: 11px;
+  }
+
+  .copyButton {
+    width: 28px;
+    height: 28px;
+  }
+}

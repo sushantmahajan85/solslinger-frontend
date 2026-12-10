@@ -251,21 +251,19 @@ export const tabPanelProps = (idBase: string, value: string) => ({
   className: styles.tabPanel,
 });
 
-/** Side panel on desktop, bottom sheet on phones. Pass `side` to keep a right drawer on phones too. */
+/** Side panel on desktop, bottom sheet on phones. */
 export function Sheet({
   open,
   onClose,
   title,
   eyebrow,
   children,
-  side = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   eyebrow?: string;
   children: React.ReactNode;
-  side?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -278,7 +276,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className={`${styles.sheet} ${side ? styles.sheetSide : ''}`}
+      className={styles.sheet}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => {

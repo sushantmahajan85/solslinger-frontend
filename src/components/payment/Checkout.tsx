@@ -4,7 +4,7 @@
 
 import { useWallet } from '@solana/wallet-adapter-react';
 import { Connection } from '@solana/web3.js';
-import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { SPLIT_COLORS, SplitList } from '@/components/bank/Split';
 import { Button, IconButton } from '@/components/ui/Button';
 import {
@@ -152,7 +152,11 @@ export function Checkout({
   const wallet = useWallet();
   const { profile, setProfile, signOut } = useSession();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const paneRef = useRef<HTMLElement>(null);
+  const splitTriggerRef = useRef<HTMLButtonElement>(null);
+  const splitPanelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const splitId = useId();
 
   const [stage, setStage] = useState<Stage>('review');
   const [error, setError] = useState<string | null>(null);
@@ -169,6 +173,11 @@ export function Checkout({
   const [connecting, setConnecting] = useState(false);
   const [startedAt, setStartedAt] = useState(0);
   const [now, setNow] = useState(0);
+  // "Where it goes" opens as a flyout over the pane, so the popup never grows.
+  // Kept as the stage it was opened in: the row is swapped out between review and receipt, and the flyout goes with it.
+  const [splitOpenIn, setSplitOpenIn] = useState<Stage | null>(null);
+  const [splitPlace, setSplitPlace] = useState<CSSProperties | null>(null);
+  const splitOpen = splitOpenIn === stage;
 
   const mode = sandbox ? 'mock' : (catalog.mode ?? 'mock');
   const onChain = isOnChain(mode);
@@ -195,11 +204,57 @@ export function Checkout({
     if (!dialog) return;
     const onCancel = (event: Event) => {
       event.preventDefault();
-      if (!busy) onClose();
+      // Escape closes the open flyout first, the checkout only after.
+      if (splitOpen) {
+        setSplitOpenIn(null);
+        splitTriggerRef.current?.focus();
+      } else if (!busy) onClose();
     };
     dialog.addEventListener('cancel', onCancel);
     return () => dialog.removeEventListener('cancel', onCancel);
-  }, [busy, onClose]);
+  }, [busy, onClose, splitOpen]);
+
+  // Anchor the flyout to its row: above it when there is more room above, below otherwise.
+  const placeSplit = useCallback(() => {
+    const pane = paneRef.current;
+    const trigger = splitTriggerRef.current;
+    if (!pane || !trigger) return;
+    // Room is measured in the pane; coordinates are relative to whatever the flyout is positioned in
+    // (the pane on wide screens, the whole sheet on phones).
+    const box = pane.getBoundingClientRect();
+    const origin = (splitPanelRef.current?.offsetParent ?? pane).getBoundingClientRect();
+    const row = trigger.getBoundingClientRect();
+    const gap = 8;
+    const edge = 12;
+    const above = row.top - box.top - gap - edge;
+    const below = box.bottom - row.bottom - gap - edge;
+    const horizontal = { left: row.left - origin.left, width: row.width };
+    setSplitPlace(
+      above >= below
+        ? { ...horizontal, bottom: origin.bottom - row.top + gap, maxHeight: above }
+        : { ...horizontal, top: row.bottom - origin.top + gap, maxHeight: below },
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!splitOpen) return;
+    placeSplit();
+    const onMove = () => placeSplit();
+    // Closes on a press anywhere outside the flyout and its row.
+    const onPress = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (splitPanelRef.current?.contains(target) || splitTriggerRef.current?.contains(target)) return;
+      setSplitOpenIn(null);
+    };
+    window.addEventListener('resize', onMove);
+    document.addEventListener('scroll', onMove, true);
+    document.addEventListener('pointerdown', onPress, true);
+    return () => {
+      window.removeEventListener('resize', onMove);
+      document.removeEventListener('scroll', onMove, true);
+      document.removeEventListener('pointerdown', onPress, true);
+    };
+  }, [splitOpen, placeSplit]);
 
   // What the wallet holds, so a short balance is caught before the wallet is opened.
   useEffect(() => {
@@ -364,20 +419,49 @@ export function Checkout({
 
   const legs = receipt?.legs ?? action.legs;
   const splitDetails = (
-    <details className={styles.split}>
-      <summary>
+    <button
+      ref={splitTriggerRef}
+      type="button"
+      className={styles.split}
+      aria-expanded={splitOpen}
+      aria-controls={splitOpen ? splitId : undefined}
+      onClick={() => setSplitOpenIn((open) => (open === stage ? null : stage))}
+    >
+      <span>Where it goes</span>
+      <SplitStrip split={catalog.split} />
+    </button>
+  );
+  const splitFlyout = splitOpen ? (
+    <div
+      ref={splitPanelRef}
+      id={splitId}
+      role="region"
+      aria-label="Where it goes"
+      className={styles.flyout}
+      style={splitPlace ?? { visibility: 'hidden' }}
+    >
+      <div className={styles.flyoutHead}>
         <span>Where it goes</span>
-        <SplitStrip split={catalog.split} />
-      </summary>
-      <div className={styles.splitBody}>
+        <IconButton
+          label="Close"
+          className={styles.flyoutClose}
+          onClick={() => {
+            setSplitOpenIn(null);
+            splitTriggerRef.current?.focus();
+          }}
+        >
+          <CloseIcon size={14} />
+        </IconButton>
+      </div>
+      <div className={styles.flyoutBody}>
         <SplitList split={catalog.split} legs={legs} symbol={symbol} />
         <p className={styles.fine}>
           {onChain ? 'Sent to the founder vault in one transfer.' : 'Simulated: no tokens leave your wallet.'} The Bank
           records this split; it is not executed on-chain.
         </p>
       </div>
-    </details>
-  );
+    </div>
+  ) : null;
 
   /* ---- Left: what is being bought ---- */
   const showcase = (
@@ -665,7 +749,7 @@ export function Checkout({
       <div className={styles.panel} data-stage={stage} data-error={error ? true : undefined}>
         {showcase}
 
-        <section className={styles.pane} aria-label="Payment">
+        <section ref={paneRef} className={styles.pane} aria-label="Payment">
           <header className={styles.top}>
             <span className={styles.secure}>
               <LockIcon size={12} />
@@ -687,6 +771,7 @@ export function Checkout({
           <div className={styles.body} key={stage === 'review' ? 'review' : stage === 'settled' ? 'done' : 'progress'}>
             {stage === 'review' ? review : stage === 'settled' ? done : progress}
           </div>
+          {splitFlyout}
         </section>
       </div>
     </dialog>

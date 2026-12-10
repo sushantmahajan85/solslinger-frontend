@@ -114,6 +114,10 @@ export interface Payment {
   mintAddress: string | null;
   memo: string;
   txSignature: string | null;
+  /** On-chain proof: the wallet that signed, and the slot and block time of the transfer. Null in sandbox. Older APIs omit them. */
+  payerAddress?: string | null;
+  confirmedSlot?: string | null;
+  blockTime?: string | null;
   createdAt: string;
   settledAt: string | null;
   legs: { leg: SplitLegId; bps: number; amountBase: string; amount: string; simulated: boolean }[];

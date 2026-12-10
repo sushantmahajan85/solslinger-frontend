@@ -15,3 +15,6 @@ const ON_DEVNET = /devnet/i.test(SOLANA_RPC_URL);
 
 export const explorerTxUrl = (signature: string) =>
   `https://explorer.solana.com/tx/${signature}${ON_DEVNET ? '?cluster=devnet' : ''}`;
+
+export const explorerAddressUrl = (address: string) =>
+  `https://explorer.solana.com/address/${address}${ON_DEVNET ? '?cluster=devnet' : ''}`;

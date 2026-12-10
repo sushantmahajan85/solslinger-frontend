@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
 
 import { useEffect, useState } from 'react';
+import { Pick } from '@/components/payment/Pick';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Field';
 import { CheckIcon, MegaphoneIcon, SearchIcon, StarIcon } from '@/components/ui/Icons';
@@ -179,10 +180,12 @@ export function PardonFlow({ label, price, payBlocked, onClose, onPay }: FlowPro
         onPay({
           params: { faction: FACTION_SLUG[target], character: chosen.slug },
           context: (
-            <p className={styles.summaryLine}>
-              {current ? FACTION_NAME[current] : 'Your faction'} → <strong>{FACTION_NAME[target]}</strong>, riding as{' '}
-              <strong>{chosen.name}</strong>.
-            </p>
+            <Pick
+              label="Riding as"
+              media={<img src={chosen.portrait.srcSmall} alt="" width={chosen.portrait.width} height={chosen.portrait.height} />}
+              title={chosen.name}
+              detail={`${current ? FACTION_NAME[current] : 'Your faction'} → ${FACTION_NAME[target]}`}
+            />
           ),
           onSettled: () =>
             toast.show({
@@ -352,9 +355,12 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
         onPay({
           ...(recipient && { params: { recipient: recipient.id } }),
           context: (
-            <p className={styles.summaryLine}>
-              A private bar invite for <strong>{name}</strong>.
-            </p>
+            <Pick
+              label="Drink for"
+              media={recipient ? <Initials name={name} faction={recipient.faction?.themeKey} /> : undefined}
+              title={name}
+              detail={recipient?.faction?.name ? `${recipient.faction.name} · private bar invite` : 'Private bar invite'}
+            />
           ),
           onSettled: () =>
             toast.show({
@@ -507,7 +513,14 @@ export function MegaphoneFlow({ label, price, payBlocked, onClose, onPay }: Flow
         if (!message) return;
         onPay({
           params: { message },
-          context: <p className={styles.summaryLine}>“{message}”</p>,
+          context: (
+            <Pick
+              label="Your pin"
+              media={<MegaphoneIcon size={22} />}
+              title={`“${message}”`}
+              detail={`Pinned in gold for ${duration} minutes`}
+            />
+          ),
           onSettled: () =>
             toast.show({
               tone: 'success',

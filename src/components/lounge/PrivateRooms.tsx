@@ -140,7 +140,7 @@ export function PrivateRooms({ actions }: { actions: LoungeActions }) {
         ) : null}
       </div>
 
-      <Sheet side open={drinksOpen} onClose={() => setDrinksOpen(false)} eyebrow="Private rooms" title="Drinks">
+      <Sheet open={drinksOpen} onClose={() => setDrinksOpen(false)} eyebrow="Private rooms" title="Drinks">
         <section className={styles.drinkSection} aria-labelledby="incoming-title">
           <div className={styles.drinkSectionHead}>
             <h3 id="incoming-title" className={f.panelSubtitle}>

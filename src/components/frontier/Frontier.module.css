@@ -1010,25 +1010,26 @@
     margin-bottom: var(--space-4);
   }
 
-  .sheet:not(.sheetSide) {
+  .sheet {
     width: 100vw;
     height: auto;
     max-height: 86dvh;
     margin: auto 0 0;
   }
 
-  .sheet:not(.sheetSide)[open] {
+  .sheet[open] {
     animation-name: sheet-up;
   }
 
-  .sheet:not(.sheetSide) .sheetPanel {
+  .sheet .sheetPanel {
     max-height: 86dvh;
     border-left: 0;
     border-top: 1px solid var(--brass);
     border-radius: 12px 12px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .sheet:not(.sheetSide) .sheetGrip {
+  .sheetGrip {
     display: block;
     justify-self: center;
     width: 44px;
@@ -1036,18 +1037,6 @@
     margin-top: var(--space-2);
     border-radius: 999px;
     background: var(--border);
-  }
-
-  .sheetSide {
-    width: min(420px, 100vw);
-    height: 100dvh;
-    max-height: none;
-    margin: 0 0 0 auto;
-  }
-
-  .sheetSide .sheetPanel {
-    max-height: none;
-    border-radius: 0;
   }
 
   .sheetHead,
