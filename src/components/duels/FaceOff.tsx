@@ -19,7 +19,7 @@ import styles from './FaceOff.module.css';
 function blockedBecause(player: MockPlayer, stake: number, acBalance: number, cooldownUntil: number, now: number | null) {
   if (now !== null && cooldownUntil > now) return `Rematch in ${formatShortDuration(cooldownUntil - now)}`;
   if (player.acBalance < stake) return "Can't cover this stake";
-  if (acBalance < stake) return `You need ${formatCredits(stake - acBalance)} more AC`;
+  if (acBalance < stake) return `You need ${formatCredits(stake - acBalance)} more BC`;
   return null;
 }
 
@@ -53,7 +53,7 @@ export function FaceOff({ opponent, tierId, onTier, onChallenge, now }: { oppone
         <span className={styles.rank}>
           <RankBadge rank={me.rank} />
         </span>
-        <span className={styles.purse}>{formatCredits(acBalance)} AC</span>
+        <span className={styles.purse}>{formatCredits(acBalance)} BC</span>
       </Fighter>
 
       <div className={styles.middle}>
@@ -65,7 +65,7 @@ export function FaceOff({ opponent, tierId, onTier, onChallenge, now }: { oppone
           {DUEL_TIERS.map((t) => (
             <button key={t.id} type="button" role="radio" aria-checked={t.id === tierId} className={styles.wager} data-tier={t.id} title={t.blurb} onClick={() => onTier(t.id)}>
               <span className={styles.chip} aria-hidden="true" />
-              <strong>{formatCredits(t.stake)} AC</strong>
+              <strong>{formatCredits(t.stake)} BC</strong>
               <span>{t.name}</span>
             </button>
           ))}
@@ -82,7 +82,7 @@ export function FaceOff({ opponent, tierId, onTier, onChallenge, now }: { oppone
           </div>
           <div data-tone="gold">
             <dt>Winner gets</dt>
-            <dd>{formatCredits(math.payout)} AC</dd>
+            <dd>{formatCredits(math.payout)} BC</dd>
           </div>
         </dl>
 
@@ -97,7 +97,7 @@ export function FaceOff({ opponent, tierId, onTier, onChallenge, now }: { oppone
           <span className={styles.rank}>
             <RankBadge rank={opponent.rank} />
           </span>
-          <span className={styles.purse}>{formatCredits(opponent.acBalance)} AC</span>
+          <span className={styles.purse}>{formatCredits(opponent.acBalance)} BC</span>
         </Fighter>
       ) : (
         <div className={styles.fighter} data-side="them">
@@ -179,7 +179,7 @@ export function StreetLineup({ players, selectedId, stake, onSelect, now }: { pl
                     data-faction={player.faction}
                     data-blocked={Boolean(blocked)}
                     aria-pressed={player.id === selectedId}
-                    aria-label={`Face ${player.username}, ${formatCredits(player.acBalance)} AC${blocked ? `. ${blocked}` : ''}`}
+                    aria-label={`Face ${player.username}, ${formatCredits(player.acBalance)} BC${blocked ? `. ${blocked}` : ''}`}
                     onClick={() => onSelect(player.id)}
                   >
                     {src ? <img src={src} alt="" loading="lazy" /> : <Avatar slug={player.characterSlug} faction={player.faction} name={player.username} size={64} />}
@@ -190,7 +190,7 @@ export function StreetLineup({ players, selectedId, stake, onSelect, now }: { pl
                     ) : null}
                     <span className={styles.faceText}>
                       <strong>{player.username}</strong>
-                      <span>{formatCredits(player.acBalance)} AC</span>
+                      <span>{formatCredits(player.acBalance)} BC</span>
                     </span>
                   </button>
                 </li>

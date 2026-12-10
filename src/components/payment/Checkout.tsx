@@ -52,6 +52,8 @@ export interface CheckoutProps {
   perks?: string[];
   /** What the purchase is for, sent with the quote (pardon target, drink recipient, pin message). */
   params?: Record<string, string>;
+  /** Settle a simulated payment: no wallet, no tokens, nothing real changes, and the receipt is kept apart. */
+  sandbox?: boolean;
 }
 
 const NETWORK = {
@@ -145,6 +147,7 @@ export function Checkout({
   art,
   perks,
   params,
+  sandbox = false,
 }: CheckoutProps) {
   const wallet = useWallet();
   const { profile, setProfile, signOut } = useSession();
@@ -167,7 +170,7 @@ export function Checkout({
   const [startedAt, setStartedAt] = useState(0);
   const [now, setNow] = useState(0);
 
-  const mode = catalog.mode ?? 'mock';
+  const mode = sandbox ? 'mock' : (catalog.mode ?? 'mock');
   const onChain = isOnChain(mode);
   const mainnet = mode === 'mainnet';
   const network = NETWORK[mode];
@@ -177,7 +180,7 @@ export function Checkout({
   const walletIcon = wallet.wallet?.adapter.icon;
   const ownerKey = wallet.publicKey?.toBase58() ?? null;
   const owner = ownerKey ?? profile?.walletAddress ?? null;
-  // The devnet faucet tops up test $SLINGER and fee SOL; the API mounts it only with demo tools on.
+  // The devnet faucet tops up test $SLNGR and fee SOL; the API mounts it only with demo tools on.
   const canFaucet = mode === 'devnet' && catalog.demoTools;
   const perkList = perks ?? (action.id === 'POSSE_PASS' ? POSSE_PASS_BENEFITS.map((b) => b.title) : []);
 
@@ -327,7 +330,7 @@ export function Checkout({
       let current = signed;
       if (!current) {
         setStage('signing');
-        const { payment } = await api.createPayment(token, action.id, params);
+        const { payment } = await api.createPayment(token, action.id, params, { sandbox });
         const signature = await signPayment(payment, wallet, decimals);
         current = { paymentId: payment.id, signature };
         setSigned(current);
@@ -487,7 +490,7 @@ export function Checkout({
 
       <footer className={styles.footer}>
         <Button size="lg" fullWidth icon={<WalletIcon size={18} />} disabled={Boolean(blocker)} onClick={() => void pay()}>
-          Pay {action.amount} {symbol}
+          {sandbox ? `Simulate ${symbol} Payment (Sandbox)` : `Pay ${action.amount} ${symbol}`}
         </Button>
         <p className={styles.assure}>
           <LockIcon size={11} />

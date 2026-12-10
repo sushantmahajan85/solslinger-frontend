@@ -51,10 +51,6 @@ export interface WalletSummary {
     rank: Rank;
     /** What a claim pays now (every missed day included), or the next day's drop while nothing is due. */
     amount: number;
-    /** One day's drop at the current rank. */
-    perDay?: number;
-    /** Uncollected days the next claim pays for, oldest first. Missed days stack. */
-    days?: string[];
     claimable: boolean;
     blocked: 'FIRST_DAY' | 'CLAIMED' | null;
     nextClaimAt: string | null;
@@ -75,7 +71,7 @@ export type PaidActionId = 'POSSE_PASS' | 'SYNDICATE_PARDON' | 'DRINK' | 'MEGAPH
 export type SplitLegId = 'BURN' | 'USDY' | 'PAXG' | 'SOL' | 'REWARD_POOL';
 export type PaymentMode = 'mock' | 'devnet' | 'mainnet';
 
-/** Real token transfers verified on-chain (devnet test tokens or mainnet $SLINGER). */
+/** Real token transfers verified on-chain (devnet test tokens or mainnet $SLNGR). */
 export const isOnChain = (mode: PaymentMode | null | undefined): mode is 'devnet' | 'mainnet' =>
   mode === 'devnet' || mode === 'mainnet';
 
@@ -89,6 +85,8 @@ export interface PaymentCatalog {
   /** null while paid actions are switched off. */
   mode: PaymentMode | null;
   demoTools: boolean;
+  /** The API can settle simulated (sandbox) payments that change nothing real. */
+  sandbox?: boolean;
   priceUsd: number;
   token: { symbol: string; decimals: number; mint: string | null };
   vaultAddress: string | null;

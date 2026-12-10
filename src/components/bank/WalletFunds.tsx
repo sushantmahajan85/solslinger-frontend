@@ -6,7 +6,7 @@ import { shortAddress } from '@/lib/format';
 import type { PaymentCatalog } from '@/lib/types';
 import styles from './Bank.module.css';
 
-/** The signed-in wallet's real $SLINGER holdings, read from Solana by the API. */
+/** The signed-in wallet's real $SLNGR holdings, read from Solana by the API. */
 export function WalletFunds({
   catalog,
   token,

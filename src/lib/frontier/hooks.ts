@@ -67,14 +67,25 @@ export function useNow(intervalMs = 1000) {
   return now;
 }
 
-/** Milliseconds until the next 00:00 UTC (the Midnight Ledger Sweep and the bounty reset). */
-export const msUntilUtcMidnight = (now: number) => {
-  const next = new Date(now);
-  next.setUTCHours(24, 0, 0, 0);
-  return next.getTime() - now;
-};
+/** The game's clock: every daily reset happens at midnight in New York (EST in winter, EDT in summer). */
+const EASTERN = 'America/New_York';
+// 'en-CA' formats a date as YYYY-MM-DD.
+const easternFormat = new Intl.DateTimeFormat('en-CA', { timeZone: EASTERN, year: 'numeric', month: '2-digit', day: '2-digit' });
 
-export const utcDayKey = (now: number) => new Date(now).toISOString().slice(0, 10);
+/** The game day (YYYY-MM-DD, New York time) of this instant. */
+export const easternDayKey = (now: number) => easternFormat.format(now);
+
+/** Milliseconds until the next midnight in New York (the daily reset, the Midnight Ledger Sweep, the bounty reset). */
+export const msUntilEasternMidnight = (now: number) => {
+  const [year, month, day] = easternDayKey(now).split('-').map(Number) as [number, number, number];
+  const next = easternDayKey(Date.UTC(year, month - 1, day + 1, 12));
+  // New York midnight is 04:00 UTC in summer (EDT) and 05:00 UTC in winter (EST).
+  for (const hour of [4, 5]) {
+    const candidate = Date.UTC(year, month - 1, day + 1, hour);
+    if (easternDayKey(candidate) === next && easternDayKey(candidate - 1) !== next) return candidate - now;
+  }
+  return 24 * 3_600_000;
+};
 
 /** "4m ago", "2h ago" */
 export function formatAgo(ms: number) {

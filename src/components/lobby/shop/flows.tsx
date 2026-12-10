@@ -55,7 +55,7 @@ const Copy = ({ children }: { children: React.ReactNode }) => <p className={styl
 function PayNote() {
   return (
     <p className={styles.fine}>
-      Paid through the Bank with $SLINGER. You approve one transfer in your wallet; nobody ever asks for a seed phrase
+      Paid through the Bank with $SLNGR. You approve one transfer in your wallet; nobody ever asks for a seed phrase
       or private key. Duplicate clicks cannot double-charge.
     </p>
   );
@@ -115,7 +115,7 @@ export function PossePassFlow({ label, price, payBlocked, onClose, onPay }: Flow
         },
         {
           eyebrow: 'The Bank',
-          title: 'Pay with $SLINGER',
+          title: 'Pay with $SLNGR',
           body: (
             <>
               <Copy>The Bank quotes the pass. You sign once in your wallet and the seal is yours.</Copy>

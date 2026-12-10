@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { BOUNTY, FACTION_SHORT, cowardTax, duelMath, tierById } from '@/lib/frontier/config';
 import { useFrontier, type BloodDebt } from '@/lib/frontier/FrontierProvider';
-import { formatShortDuration, msUntilUtcMidnight, randomBetween, useNow } from '@/lib/frontier/hooks';
+import { formatShortDuration, msUntilEasternMidnight, randomBetween, useNow } from '@/lib/frontier/hooks';
 import { BOUNTY_POOL, PLAYERS, playerById, type MockPlayer } from '@/lib/frontier/mock';
 import { formatCountdown, formatCredits } from '@/lib/format';
 import type { FactionTheme } from '@/lib/types';
@@ -89,11 +89,11 @@ function BountyDetails({ bounty, onClose, onStart }: { bounty: Bounty; onClose: 
           </Button>
           {bounty.kind === 'claim' ? (
             <Button icon={<RevolverIcon size={16} />} disabled={!canAct} onClick={() => onStart(saloon.stake)}>
-              Start the hunt · {formatCredits(saloon.stake)} AC
+              Start the hunt · {formatCredits(saloon.stake)} BC
             </Button>
           ) : bounty.kind === 'defend' ? (
             <Button icon={<ShieldIcon size={16} />} disabled={!canAct} onClick={() => onStart(stake)}>
-              Stand your ground · {formatCredits(stake)} AC
+              Stand your ground · {formatCredits(stake)} BC
             </Button>
           ) : null}
         </>
@@ -116,28 +116,28 @@ function BountyDetails({ bounty, onClose, onStart }: { bounty: Bounty; onClose: 
         <div data-tone="gold">
           <dt>Bounty</dt>
           <dd>
-            {formatCredits(bounty.ac)} AC + {bounty.renown} Renown
+            {formatCredits(bounty.ac)} BC + {bounty.renown} Renown
           </dd>
         </div>
         <div>
           <dt>Stake</dt>
-          <dd>{bounty.kind === 'defend' ? `${formatCredits(stake)} AC (your choice)` : `${saloon.name} · ${formatCredits(saloon.stake)} AC`}</dd>
+          <dd>{bounty.kind === 'defend' ? `${formatCredits(stake)} BC (your choice)` : `${saloon.name} · ${formatCredits(saloon.stake)} BC`}</dd>
         </div>
         <div>
           <dt>Duel winner payout</dt>
-          <dd>{formatCredits(math.payout)} AC</dd>
+          <dd>{formatCredits(math.payout)} BC</dd>
         </div>
         {bounty.kind === 'defend' ? (
           <div>
             <dt>Stand Your Ground bonus</dt>
-            <dd>+{formatCredits(Math.round(bounty.ac * BOUNTY.standYourGroundBonus))} AC</dd>
+            <dd>+{formatCredits(Math.round(bounty.ac * BOUNTY.standYourGroundBonus))} BC</dd>
           </div>
         ) : null}
       </dl>
 
       {bounty.kind === 'defend' && canAct ? (
         <label className={f.field}>
-          <span className={f.fieldLabel}>Your stake: {formatCredits(stake)} AC (up to your {formatCredits(acBalance)} AC balance)</span>
+          <span className={f.fieldLabel}>Your stake: {formatCredits(stake)} BC (up to your {formatCredits(acBalance)} BC balance)</span>
           <input
             type="range"
             className={styles.range}
@@ -151,8 +151,8 @@ function BountyDetails({ bounty, onClose, onStart }: { bounty: Bounty; onClose: 
       ) : null}
 
       {bounty.kind === 'blocked' ? <p className={f.warning}>Same-faction hunting is blocked. This one rides with your posse.</p> : null}
-      {huntBlocked ? <p className={f.warning}>Hunters must hold {formatCredits(BOUNTY.hunterMinimum)} AC. You have {formatCredits(acBalance)} AC.</p> : null}
-      {bountyActionUsed && !outcome ? <p className={f.note}>You have used today&apos;s bounty action. The board resets at midnight UTC.</p> : null}
+      {huntBlocked ? <p className={f.warning}>Hunters must hold {formatCredits(BOUNTY.hunterMinimum)} BC. You have {formatCredits(acBalance)} BC.</p> : null}
+      {bountyActionUsed && !outcome ? <p className={f.note}>You have used today&apos;s bounty action. The board resets at midnight Eastern Time.</p> : null}
       {outcome ? <p className={f.note}>Settled today: {outcome === 'claimed' ? 'claimed' : outcome === 'defended' ? 'defended' : outcome === 'lost' ? 'lost the defense' : 'hunt failed'}.</p> : null}
     </Dialog>
   );
@@ -183,7 +183,7 @@ function RevengeDialog({ debt, onClose, onAccepted }: { debt: BloodDebt; onClose
         markYellowBelly(debt.hunterId);
         updateBloodDebt(debt.id, { status: 'coward', fine });
         setStage('coward');
-        toast.show({ tone: 'success', eyebrow: 'Coward Tax', title: `${hunter?.username} ducked the call-out`, message: `+${formatCredits(fine)} AC moved to you. Yellow-Belly for 24h.` });
+        toast.show({ tone: 'success', eyebrow: 'Coward Tax', title: `${hunter?.username} ducked the call-out`, message: `+${formatCredits(fine)} BC moved to you. Yellow-Belly for 24h.` });
       }
     }, randomBetween([1_600, 3_000]));
   };
@@ -217,7 +217,7 @@ function RevengeDialog({ debt, onClose, onAccepted }: { debt: BloodDebt; onClose
         </li>
         <li>
           <span>
-            If {hunter?.username} declines, lets it expire or disconnects: Coward Tax of <strong>{formatCredits(fine)} AC</strong> moves to you and they wear the
+            If {hunter?.username} declines, lets it expire or disconnects: Coward Tax of <strong>{formatCredits(fine)} BC</strong> moves to you and they wear the
             Yellow-Belly for 24 hours.
           </span>
         </li>
@@ -234,7 +234,7 @@ function RevengeDialog({ debt, onClose, onAccepted }: { debt: BloodDebt; onClose
       ) : null}
       {stage === 'coward' ? (
         <p className={styles.inviteLine} data-tone="good" role="status">
-          {hunter?.username} would not face you. Coward Tax collected: +{formatCredits(fine)} AC. Blood Debt closed.
+          {hunter?.username} would not face you. Coward Tax collected: +{formatCredits(fine)} BC. Blood Debt closed.
         </p>
       ) : null}
     </Dialog>
@@ -250,7 +250,7 @@ export function BountiesScreen() {
   const [hunt, setHunt] = useState<Hunt | null>(null);
   const [revenge, setRevenge] = useState<BloodDebt | null>(null);
   const [result, setResult] = useState<{ hunt: Hunt; series: SeriesResult; title: string; extras: ResultExtra[]; note?: string } | null>(null);
-  const resetIn = now ? msUntilUtcMidnight(now) : null;
+  const resetIn = now ? msUntilEasternMidnight(now) : null;
 
   const statusOf = (bounty: Bounty) => {
     const outcome = state.bountyOutcomes[bounty.characterSlug];
@@ -274,7 +274,7 @@ export function BountiesScreen() {
       recordBounty(bounty.characterSlug, series.won ? 'claimed' : 'missed');
       if (series.won) {
         adjustAc(bounty.ac);
-        extras.push({ label: 'Bounty claimed', value: `+${formatCredits(bounty.ac)} AC · +${bounty.renown} Renown`, tone: 'gold' });
+        extras.push({ label: 'Bounty claimed', value: `+${formatCredits(bounty.ac)} BC · +${bounty.renown} Renown`, tone: 'gold' });
         title = 'Bounty claimed';
       } else note = 'The bounty stays on the board for someone else. Your daily bounty action is spent.';
     } else if (kind === 'bounty-defense') {
@@ -283,8 +283,8 @@ export function BountiesScreen() {
       if (series.won) {
         const bonus = Math.round(bounty.ac * BOUNTY.standYourGroundBonus);
         adjustAc(bounty.ac + bonus);
-        extras.push({ label: 'Bounty kept', value: `+${formatCredits(bounty.ac)} AC`, tone: 'gold' });
-        extras.push({ label: `Stand Your Ground (+${BOUNTY.standYourGroundBonus * 100}%)`, value: `+${formatCredits(bonus)} AC`, tone: 'gold' });
+        extras.push({ label: 'Bounty kept', value: `+${formatCredits(bounty.ac)} BC`, tone: 'gold' });
+        extras.push({ label: `Stand Your Ground (+${BOUNTY.standYourGroundBonus * 100}%)`, value: `+${formatCredits(bonus)} BC`, tone: 'gold' });
         title = 'Stand Your Ground';
         note = 'Untouchable: a defense won is a medal earned.';
       } else {
@@ -305,7 +305,7 @@ export function BountiesScreen() {
       <PageHeader
         eyebrow="Module 2 · Daily System Bounties"
         title="The Bounty Board"
-        description="Every 24 hours the county pins Alpha Credits and Renown on a few fixed faces. One claim or defense per outlaw, per day."
+        description="Every 24 hours the county pins Bullet Chips and Renown on a few fixed faces. One claim or defense per outlaw, per day."
         actions={
           <Link href="/duels" className={styles.headerLink}>
             <RevolverIcon size={16} /> Duel Lobby
@@ -344,7 +344,7 @@ export function BountiesScreen() {
                 <span className={styles.posterName}>{character?.name ?? bounty.characterSlug}</span>
                 <FactionBadge faction={bounty.faction} />
                 <span className={styles.posterReward} data-pop="high">
-                  <strong>{formatCredits(bounty.ac)} AC</strong>
+                  <strong>{formatCredits(bounty.ac)} BC</strong>
                   <span>+{bounty.renown} Renown</span>
                 </span>
                 <span className={styles.posterMeta}>
@@ -388,7 +388,7 @@ export function BountiesScreen() {
                     </div>
                     <div>
                       <dt>Original bounty</dt>
-                      <dd>{formatCredits(debt.bounty)} AC</dd>
+                      <dd>{formatCredits(debt.bounty)} BC</dd>
                     </div>
                     <div>
                       <dt>Revenge status</dt>
@@ -398,7 +398,7 @@ export function BountiesScreen() {
                             open: 'Open',
                             won: 'Collected',
                             lost: 'Lost',
-                            coward: `Coward Tax +${formatCredits(debt.fine ?? 0)} AC`,
+                            coward: `Coward Tax +${formatCredits(debt.fine ?? 0)} BC`,
                             expired: 'Expired',
                           }[status]
                         }

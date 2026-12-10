@@ -111,7 +111,7 @@ export function ItemShop() {
   const blockedReason = (id: PaidActionId) => {
     if (!catalog) return 'The Bank is not answering right now. Try again in a moment.';
     if (!catalog.mode) return 'The counter is closed: paid actions are not switched on yet.';
-    if (catalog.mode === 'mainnet' && id !== 'POSSE_PASS') return 'Only the Posse Pass can be bought with $SLINGER for now.';
+    if (catalog.mode === 'mainnet' && id !== 'POSSE_PASS') return 'Only the Posse Pass can be bought with $SLNGR for now.';
     if (!actionOf(id)) return 'This is not for sale yet.';
     return null;
   };

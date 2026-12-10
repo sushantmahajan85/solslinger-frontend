@@ -79,13 +79,17 @@ export const api = {
   ledger: (token: string) => request<{ entries: LedgerEntry[] }>('/wallet/ledger', { token }),
   claimDailyDrop: (token: string) => post<WalletSummary & { claimed: number }>('/wallet/daily-claim', {}, token),
   paymentCatalog: (token: string) => request<PaymentCatalog>('/payments/catalog', { token }),
-  /** The wallet's real $SLINGER holdings, read by the API from Solana (null while no token is configured). */
+  /** The wallet's real $SLNGR holdings, read by the API from Solana (null while no token is configured). */
   tokenBalance: (token: string) =>
     request<{ balance: { amount: string; amountBase: string } | null }>('/payments/balance', { token }),
   /** `params` says what the purchase is for: { faction, character } for a pardon, { recipient } for a drink,
    *  { message } for a Megaphone Pin. The API checks them before quoting. */
-  createPayment: (token: string, action: PaidActionId, params?: Record<string, string>) =>
-    post<{ payment: Payment }>('/payments', params ? { action, params } : { action }, token),
+  createPayment: (
+    token: string,
+    action: PaidActionId,
+    params?: Record<string, string>,
+    { sandbox = false }: { sandbox?: boolean } = {},
+  ) => post<{ payment: Payment }>('/payments', { action, ...(params && { params }), ...(sandbox && { sandbox: true }) }, token),
   /** Other players who have entered the lounge (blocked players never appear). */
   loungeDirectory: (token: string) => request<{ players: LoungePlayer[] }>('/lounge/directory', { token }),
   confirmPayment: (token: string, id: string, signature: string, { failMidway = false } = {}) =>
@@ -98,7 +102,9 @@ export const api = {
     }),
   payment: (token: string, id: string) =>
     request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}`, { token }),
-  payments: (token: string) => request<{ payments: Payment[] }>('/payments', { token }),
+  /** Real receipts by default; `sandbox` lists the simulated ones, which are kept apart. */
+  payments: (token: string, kind: 'live' | 'sandbox' = 'live') =>
+    request<{ payments: Payment[] }>(`/payments${kind === 'sandbox' ? '?kind=sandbox' : ''}`, { token }),
   audit: (token: string) => request<{ entries: AuditEntry[] }>('/audit', { token }),
   demoCounts: (token: string) => request<DemoCounts>('/demo/counts', { token }),
   demoNextDay: (token: string) => post<{ day: string }>('/demo/next-day', {}, token),

@@ -8,7 +8,7 @@ import { Avatar, FactionBadge, PageHeader, PlayerName, ProgressBar, Tabs, tabPan
 import { ClockIcon, MapIcon } from '@/components/ui/Icons';
 import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, LOUNGE, POINTS, TERRITORIES } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
+import { msUntilEasternMidnight, useNow } from '@/lib/frontier/hooks';
 import { MY_ACTIVITY } from '@/lib/frontier/mock';
 import { formatCountdown, formatCredits } from '@/lib/format';
 import type { FactionTheme } from '@/lib/types';
@@ -106,7 +106,7 @@ export function LeaderboardScreen() {
       <PageHeader
         eyebrow="Module 5 · Daily Leaderboards"
         title="The Daily Ledger"
-        description="Every point earned today, ranked. The board closes at midnight UTC, when the Midnight Ledger Sweep moves the territory lines."
+        description="Every point earned today, ranked. The board closes at midnight Eastern Time, when the Midnight Ledger Sweep moves the territory lines."
         actions={
           <Link href="/territories" className={styles.headerLink}>
             <MapIcon size={16} /> Conquest map
@@ -116,7 +116,7 @@ export function LeaderboardScreen() {
 
       <div className={styles.boardBar}>
         <span className={f.chip}>
-          <ClockIcon size={12} /> Board closes in <strong className={f.mono}>{now ? formatCountdown(msUntilUtcMidnight(now)) : '--:--:--'}</strong>
+          <ClockIcon size={12} /> Board closes in <strong className={f.mono}>{now ? formatCountdown(msUntilEasternMidnight(now)) : '--:--:--'}</strong>
         </span>
         <span className={`${f.chip} ${f.chipGold}`}>
           You: #{myPlace} {board === 'global' ? 'overall' : `in ${FACTION_SHORT[board as FactionTheme]}`} · {formatCredits(ledger.final)} pts
@@ -232,7 +232,7 @@ export function LeaderboardScreen() {
             <h2 id="wealth-title" className={f.panelSubtitle}>
               Wealth multiplier
             </h2>
-            <p className={f.fine}>Up to {pct(POINTS.wealthMultiplierMax)} for eligible Alpha Credits or verified $SLINGER holders. Your rate is set by the server.</p>
+            <p className={f.fine}>Up to {pct(POINTS.wealthMultiplierMax)} for eligible Bullet Chips or verified $SLNGR holders. Your rate is set by the server.</p>
             <dl className={styles.breakdown}>
               <div>
                 <dt>Base points</dt>

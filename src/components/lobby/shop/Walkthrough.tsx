@@ -21,7 +21,7 @@ export interface Purchase {
 /** Shared by every item's walkthrough. */
 export interface FlowProps {
   label: string;
-  /** "$10 · 100 $SLINGER" */
+  /** "$10 · 100 $SLNGR" */
   price: string;
   /** Why the last step cannot go on to payment yet (counter closed, not sold on mainnet), or null. */
   payBlocked: string | null;

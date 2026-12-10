@@ -9,7 +9,7 @@ import type { Rank } from '@/lib/types';
 import styles from './Profile.module.css';
 
 const formatValue = (path: RankPathId, value: number) =>
-  RANK_PATHS[path].unit === 'ac' ? `${formatCredits(Math.round(value))} AC` : `$${value.toFixed(value >= 100 ? 0 : 2)}`;
+  RANK_PATHS[path].unit === 'ac' ? `${formatCredits(Math.round(value))} BC` : `$${value.toFixed(value >= 100 ? 0 : 2)}`;
 
 function PathCard({ progress, current, note }: { progress: PathProgress; current: Rank; note?: string }) {
   const config = RANK_PATHS[progress.path];
@@ -120,9 +120,9 @@ export function RankProgression() {
           note={
             slingerUsd === null
               ? paymentCatalog?.mode === 'devnet' || paymentCatalog?.mode === 'mainnet'
-                ? 'Your $SLINGER balance could not be read from Solana; counted as $0 for now.'
-                : 'Sandbox mode holds no $SLINGER, so this path reads $0.'
-              : `Valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLINGER (mock price while no pool exists).`
+                ? 'Your $SLNGR balance could not be read from Solana; counted as $0 for now.'
+                : 'Sandbox mode holds no $SLNGR, so this path reads $0.'
+              : `Valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLNGR (mock price while no pool exists).`
           }
         />
       </div>

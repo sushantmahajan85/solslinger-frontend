@@ -6,7 +6,7 @@ import { FactionBadge, PageHeader, Sheet, frontierStyles as f } from '@/componen
 import { ClockIcon, FlagIcon, TrophyIcon, UsersIcon } from '@/components/ui/Icons';
 import { FACTION_NAME, FACTION_ORDER, FACTION_SHORT, PARDON, SWEEP, TERRITORIES, type TerritoryId } from '@/lib/frontier/config';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { formatAgo, msUntilUtcMidnight, useNow } from '@/lib/frontier/hooks';
+import { formatAgo, msUntilEasternMidnight, useNow } from '@/lib/frontier/hooks';
 import { TERRITORY_STATE, type MockTerritory } from '@/lib/frontier/mock';
 import { formatCountdown } from '@/lib/format';
 import type { FactionTheme } from '@/lib/types';
@@ -263,7 +263,7 @@ function LedgerSweep({ now }: { now: number | null }) {
           </h2>
         </div>
         <span className={`${f.chip} ${f.chipGold}`}>
-          <ClockIcon size={12} /> Next sweep in <strong className={f.mono}>{now ? formatCountdown(msUntilUtcMidnight(now)) : '--:--:--'}</strong>
+          <ClockIcon size={12} /> Next sweep in <strong className={f.mono}>{now ? formatCountdown(msUntilEasternMidnight(now)) : '--:--:--'}</strong>
         </span>
       </div>
 

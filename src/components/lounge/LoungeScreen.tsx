@@ -89,7 +89,7 @@ function LoungeInner() {
         toast.show({
           tone: 'info',
           title: 'No peeks left today',
-          message: `You have used all ${peekLimit} teaser peeks. They refill at midnight UTC${peekLimit < 15 ? ', or get 15 a day with the Posse Pass' : ''}.`,
+          message: `You have used all ${peekLimit} teaser peeks. They refill at midnight Eastern Time${peekLimit < 15 ? ', or get 15 a day with the Posse Pass' : ''}.`,
         });
         return;
       }

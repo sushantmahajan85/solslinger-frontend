@@ -53,7 +53,7 @@ export function PossePass() {
             Buy the Posse Pass · {formatUsd(price.usdCents)}
           </Button>
         )}
-        <p className={styles.passFine}>Paid through the Bank with $SLINGER. Never asks for a seed phrase or private key.</p>
+        <p className={styles.passFine}>Paid through the Bank with $SLNGR. Never asks for a seed phrase or private key.</p>
       </article>
 
       <section data-lit className={f.panel} aria-labelledby="benefits-title">

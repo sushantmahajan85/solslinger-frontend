@@ -17,7 +17,7 @@ import {
   type WalletSummary,
 } from '@/lib/types';
 import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
-import { higherRank, pathProgress, readJson, useCharacterCatalog, utcDayKey, writeJson, type CharacterCatalog } from './hooks';
+import { higherRank, pathProgress, readJson, useCharacterCatalog, easternDayKey, writeJson, type CharacterCatalog } from './hooks';
 import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
 
 /* ---------------------------------------------------------------- Persisted prototype state */
@@ -64,7 +64,7 @@ interface PrototypeState {
 }
 
 const freshState = (now: number): PrototypeState => ({
-  day: utcDayKey(now),
+  day: easternDayKey(now),
   blocked: [],
   peeksUsed: 0,
   renownMessages: 0,
@@ -93,12 +93,12 @@ const freshState = (now: number): PrototypeState => ({
   pardon: null,
 });
 
-/** Daily counters reset at 00:00 UTC; everything else carries over. */
+/** Daily counters reset at midnight Eastern Time; everything else carries over. */
 function loadState(wallet: string): PrototypeState {
   const now = Date.now();
   const stored = readJson<PrototypeState | null>(`solslinger.frontier.${wallet}`, null);
   if (!stored) return freshState(now);
-  const today = utcDayKey(now);
+  const today = easternDayKey(now);
   return stored.day === today
     ? { ...freshState(now), ...stored }
     : { ...freshState(now), ...stored, day: today, peeksUsed: 0, renownMessages: 0, bountyOutcomes: {} };
@@ -136,7 +136,7 @@ interface FrontierValue {
   summary: WalletSummary | null;
   paymentCatalog: PaymentCatalog | null;
   payments: Payment[];
-  /** USD value of the $SLINGER held, or null when it cannot be read (sandbox mode, RPC down). */
+  /** USD value of the $SLNGR held, or null when it cannot be read (sandbox mode, RPC down). */
   slingerUsd: number | null;
   slingerHeld: string | null;
   refreshBank: () => Promise<void>;
@@ -207,7 +207,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     };
   }, [token]);
 
-  // $SLINGER held, read straight from the chain; sandbox mode holds no tokens.
+  // $SLNGR held, read straight from the chain; sandbox mode holds no tokens.
   const mint = isOnChain(paymentCatalog?.mode) ? paymentCatalog.token.mint : null;
   const decimals = paymentCatalog?.token.decimals ?? 0;
   useEffect(() => {
@@ -273,7 +273,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         toast.show({
           tone: 'info',
           title: `${PAID_ACTION_FALLBACK[id].label} is coming soon`,
-          message: 'Only the Posse Pass can be bought with $SLINGER for now.',
+          message: 'Only the Posse Pass can be bought with $SLNGR for now.',
         });
         return;
       }

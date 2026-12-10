@@ -13,7 +13,7 @@ export function LedgerTab({ data }: { data: BankData }) {
   return (
     <div className={styles.tableCard}>
       <table className={styles.table}>
-        <caption className="visually-hidden">Alpha Credits ledger, newest first</caption>
+        <caption className="visually-hidden">Bullet Chips ledger, newest first</caption>
         <thead>
           <tr>
             <th scope="col">Entry</th>

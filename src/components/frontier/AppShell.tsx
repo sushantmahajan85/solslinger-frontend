@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ) : null}
           <div className={styles.headerEnd}>
             <span className={styles.credits}>
-              <span className={styles.creditsAmount}>{summary ? `${formatCredits(acBalance)} AC` : 'Alpha Credits'}</span>
+              <span className={styles.creditsAmount}>{summary ? `${formatCredits(acBalance)} BC` : 'Bullet Chips'}</span>
               <span className={styles.creditsRank}>{RANK_LABEL[me.rank]}</span>
             </span>
             <WalletChip />

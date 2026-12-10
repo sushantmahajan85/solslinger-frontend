@@ -23,7 +23,7 @@ interface Outcome {
 }
 
 const COUNT_LABELS: [keyof DemoCounts, string][] = [
-  ['balance', 'AC balance'],
+  ['balance', 'BC balance'],
   ['ledgerEntries', 'Ledger rows'],
   ['settledPayments', 'Settled payments'],
   ['splitLegs', 'Split legs'],
@@ -32,7 +32,7 @@ const COUNT_LABELS: [keyof DemoCounts, string][] = [
 
 const describeCounts = (label: string, c: DemoCounts) =>
   `${label}: ${c.settledPayments} settled payments, ${c.splitLegs} split legs, ${c.auditRows} audit rows, ` +
-  `${formatCredits(c.balance)} AC`;
+  `${formatCredits(c.balance)} BC`;
 
 /** Fires the same request several times at once and tallies the server's answers. */
 async function race(work: () => Promise<unknown>) {
@@ -128,7 +128,7 @@ export function ProofTab({ data, token, refresh }: { data: BankData; token: stri
         lines: [
           `${accepted} accepted (expected ${expected})`,
           ...rejected,
-          `Balance ${formatCredits(before.balance)} → ${formatCredits(after.balance)} AC`,
+          `Balance ${formatCredits(before.balance)} → ${formatCredits(after.balance)} BC`,
         ],
       };
     });

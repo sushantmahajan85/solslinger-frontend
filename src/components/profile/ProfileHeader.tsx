@@ -86,15 +86,15 @@ export function ProfileHeader({ onOpenPosse }: { onOpenPosse: () => void }) {
             <dd>{RANK_LABEL[me.rank]}</dd>
           </div>
           <div>
-            <dt>Lifetime Alpha Credits</dt>
+            <dt>Lifetime Bullet Chips</dt>
             <dd>{formatCredits(lifetimeAc)}</dd>
           </div>
           <div>
             <dt>Balance</dt>
-            <dd>{formatCredits(acBalance)} AC</dd>
+            <dd>{formatCredits(acBalance)} BC</dd>
           </div>
           <div>
-            <dt>$SLINGER value</dt>
+            <dt>$SLNGR value</dt>
             <dd>{slingerUsd === null ? '—' : usd(slingerUsd)}</dd>
           </div>
           <div>

@@ -94,19 +94,19 @@ export function DuelResult({
         <dl className={styles.potTable}>
           <div>
             <dt>Stake (each)</dt>
-            <dd>{formatCredits(stake)} AC</dd>
+            <dd>{formatCredits(stake)} BC</dd>
           </div>
           <div>
             <dt>Gross pot</dt>
-            <dd>{formatCredits(pot)} AC</dd>
+            <dd>{formatCredits(pot)} BC</dd>
           </div>
           <div>
             <dt>County Tax ({COUNTY_TAX * 100}%)</dt>
-            <dd>−{formatCredits(tax)} AC</dd>
+            <dd>−{formatCredits(tax)} BC</dd>
           </div>
           <div data-tone="gold">
             <dt>Winner payout</dt>
-            <dd>{formatCredits(payout)} AC</dd>
+            <dd>{formatCredits(payout)} BC</dd>
           </div>
           {extras.map((extra) => (
             <div key={extra.label} data-tone={extra.tone}>
@@ -116,7 +116,7 @@ export function DuelResult({
           ))}
           <div data-tone={result.won ? 'good' : 'bad'}>
             <dt>Your balance after</dt>
-            <dd>{formatCredits(acBalance)} AC</dd>
+            <dd>{formatCredits(acBalance)} BC</dd>
           </div>
         </dl>
         {note}

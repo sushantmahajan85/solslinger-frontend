@@ -239,7 +239,7 @@ export function QuickDraw({
         {phase === 'round' && last && !last.falseStart ? <div className={styles.muzzle} data-side={last.winner} aria-hidden="true" key={rounds.length} /> : null}
         <header className={styles.duelTop}>
           <span className={styles.duelTier}>
-            {tierName} · {formatCredits(stake)} AC each
+            {tierName} · {formatCredits(stake)} BC each
           </span>
           <span className={styles.duelRound}>Round {roundNumber} of 3 · best of 3</span>
           <Button variant="ghost" data-leave onClick={() => setConfirmLeave(true)} disabled={phase === 'done'}>
@@ -319,7 +319,7 @@ export function QuickDraw({
           engine.current?.forfeit();
         }}
       >
-        <p>A disconnect or stall counts as an automatic forfeit. You lose your {formatCredits(stake)} AC stake.</p>
+        <p>A disconnect or stall counts as an automatic forfeit. You lose your {formatCredits(stake)} BC stake.</p>
       </ConfirmDialog>
     </dialog>
   );

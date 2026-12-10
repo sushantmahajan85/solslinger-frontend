@@ -190,7 +190,7 @@ function PardonDialog({ onClose }: { onClose: () => void }) {
               </span>
             </li>
             <li>
-              <span>Rank, Alpha Credits and items carry over unchanged.</span>
+              <span>Rank, Bullet Chips and items carry over unchanged.</span>
             </li>
             <li>
               <span>
