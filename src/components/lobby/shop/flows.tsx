@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Field';
 import { CheckIcon, MegaphoneIcon, SearchIcon, StarIcon } from '@/components/ui/Icons';
@@ -307,33 +307,35 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
   const { token } = useSession();
   const toast = useToast();
   const [step, setStep] = useState(0);
-  // undefined: loading; null: could not load.
-  const [players, setPlayers] = useState<LoungePlayer[] | null | undefined>(undefined);
+  // undefined: searching; null: could not search.
+  const [result, setResult] = useState<{ key: string; list: LoungePlayer[] | null } | null>(null);
   const [query, setQuery] = useState('');
-  const [recipientId, setRecipientId] = useState<string | null>(null);
+  const [term, setTerm] = useState('');
+  const [recipient, setRecipient] = useState<LoungePlayer | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [standInName, setStandInName] = useState('');
-  const recipient = players?.find((p) => p.id === recipientId) ?? null;
-  // Sandbox: with nobody to choose (lounge unavailable or empty) the drink can still be simulated for a stand-in.
+  // Sandbox: with nobody to choose (nobody exists yet, or the search is down) the drink can still be simulated.
   const [sandbox] = useSandbox();
-  const standIn = sandbox && (players === null || (players !== undefined && players.length === 0));
+  const key = `${term}#${attempt}`;
+  const players = result?.key === key ? result.list : undefined;
+  const standIn = sandbox && !term && (players === null || (players !== undefined && players.length === 0));
+
+  // Wait for a pause in typing before asking the server.
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(query.trim().toLowerCase()), 300);
+    return () => clearTimeout(id);
+  }, [query]);
 
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
     api
-      .loungeDirectory(token)
-      .then(({ players: list }) => !cancelled && setPlayers(list))
-      .catch(() => !cancelled && setPlayers(null));
+      .searchUsers(token, term)
+      .then(({ players: list }) => !cancelled && setResult({ key, list }))
+      .catch(() => !cancelled && setResult({ key, list: null }));
     return () => {
       cancelled = true;
     };
-  }, [token, attempt]);
-
-  const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return (players ?? []).filter((p) => !needle || nameOf(p).toLowerCase().includes(needle));
-  }, [players, query]);
+  }, [token, term, attempt, key]);
 
   return (
     <Walkthrough
@@ -346,7 +348,7 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
       payBlocked={payBlocked}
       onFinish={() => {
         if (!recipient && !standIn) return;
-        const name = recipient ? nameOf(recipient) : standInName.trim() || 'a stand-in outlaw';
+        const name = recipient ? nameOf(recipient) : 'a stand-in outlaw';
         onPay({
           ...(recipient && { params: { recipient: recipient.id } }),
           context: (
@@ -384,75 +386,65 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
         {
           eyebrow: 'Who is it for',
           title: 'Choose an outlaw',
-          ready: Boolean(recipient) || (standIn && standInName.trim().length > 0),
+          ready: Boolean(recipient) || standIn,
           body:
             standIn ? (
-              <>
-                <label className={styles.search}>
-                  <SearchIcon size={15} />
-                  <input
-                    type="search"
-                    placeholder="Search by username"
-                    value={standInName}
-                    onChange={(e) => setStandInName(e.target.value)}
-                    aria-label="Search outlaws by username"
-                    maxLength={32}
-                  />
-                </label>
-                <p className={styles.fine}>
-                  Sandbox: nobody is in the lounge to pick from, so this drink is simulated for the username you type.
-                </p>
-              </>
-            ) : players === undefined ? (
-              <div className={styles.loading}>
-                <Spinner size={20} label="Loading the lounge" />
-              </div>
-            ) : players === null ? (
-              <div className={styles.loading}>
-                <p className={styles.fine}>The lounge could not be read.</p>
-                <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-                  Try again
-                </Button>
-              </div>
-            ) : players.length === 0 ? (
-              <p className={styles.fine}>Nobody else has walked into the lounge yet. Check back soon.</p>
+              <p className={styles.fine}>
+                Sandbox: there is nobody to choose yet, so this drink is simulated for a stand-in outlaw.
+              </p>
             ) : (
               <>
                 <label className={styles.search}>
                   <SearchIcon size={15} />
                   <input
                     type="search"
-                    placeholder="Search by name"
+                    placeholder="Search by username"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    aria-label="Search outlaws by name"
+                    onChange={(e) => setQuery(e.target.value.replace(/\s/g, ''))}
+                    aria-label="Search outlaws by username"
+                    maxLength={32}
                   />
                 </label>
-                <div className={styles.people} role="radiogroup" aria-label="Who the drink is for">
-                  {shown.map((player) => (
-                    <button
-                      key={player.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={recipientId === player.id}
-                      className={styles.person}
-                      onClick={() => setRecipientId(player.id)}
-                    >
-                      <Initials name={nameOf(player)} faction={player.faction?.themeKey} />
-                      <span className={styles.personText}>
-                        <strong>
-                          {nameOf(player)}
-                          {player.verified ? <StarIcon size={12} aria-label="Verified" /> : null}
-                        </strong>
-                        <span>{player.faction?.name ?? 'No faction'}</span>
-                      </span>
-                      <span className={styles.presence} data-online={player.online || undefined}>
-                        {player.online ? 'Online' : 'Away'}
-                      </span>
-                    </button>
-                  ))}
-                  {shown.length === 0 ? <p className={styles.fine}>No outlaw by that name.</p> : null}
-                </div>
+                {players === undefined ? (
+                  <div className={styles.loading}>
+                    <Spinner size={20} label="Searching" />
+                  </div>
+                ) : players === null ? (
+                  <div className={styles.loading}>
+                    <p className={styles.fine}>The search could not be reached.</p>
+                    <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+                      Try again
+                    </Button>
+                  </div>
+                ) : (
+                  <div className={styles.people} role="radiogroup" aria-label="Who the drink is for">
+                    {players.map((player) => (
+                      <button
+                        key={player.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={recipient?.id === player.id}
+                        className={styles.person}
+                        onClick={() => setRecipient(player)}
+                      >
+                        <Initials name={nameOf(player)} faction={player.faction?.themeKey} />
+                        <span className={styles.personText}>
+                          <strong>
+                            {nameOf(player)}
+                            {player.verified ? <StarIcon size={12} aria-label="Verified" /> : null}
+                          </strong>
+                          <span>{player.faction?.name ?? 'No faction'}</span>
+                        </span>
+                        <span className={styles.presence} data-online={player.online || undefined}>
+                          {player.online ? 'Online' : 'Away'}
+                        </span>
+                      </button>
+                    ))}
+                    {players.length === 0 ? (
+                      <p className={styles.fine}>{term ? 'No outlaw by that name.' : 'Nobody else has signed up yet.'}</p>
+                    ) : null}
+                  </div>
+                )}
               </>
             ),
         },
@@ -464,7 +456,7 @@ export function DrinkFlow({ label, price, payBlocked, onClose, onPay }: FlowProp
               <div className={styles.summary}>
                 {recipient ? <Initials name={nameOf(recipient)} faction={recipient.faction?.themeKey} /> : null}
                 <p>
-                  A private bar invite for <strong>{recipient ? nameOf(recipient) : standInName.trim()}</strong>
+                  A private bar invite for <strong>{recipient ? nameOf(recipient) : ''}</strong>
                   <br />
                   {recipient?.faction?.name}
                 </p>

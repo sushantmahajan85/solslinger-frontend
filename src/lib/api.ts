@@ -92,6 +92,8 @@ export const api = {
   ) => post<{ payment: Payment }>('/payments', { action, ...(params && { params }), ...(sandbox && { sandbox: true }) }, token),
   /** Other players who have entered the lounge (blocked players never appear). */
   loungeDirectory: (token: string) => request<{ players: LoungePlayer[] }>('/lounge/directory', { token }),
+  searchUsers: (token: string, q: string) =>
+    request<{ players: LoungePlayer[] }>(`/users/search?q=${encodeURIComponent(q)}`, { token }),
   confirmPayment: (token: string, id: string, signature: string, { failMidway = false } = {}) =>
     request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}/confirm`, {
       method: 'POST',
