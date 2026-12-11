@@ -47,7 +47,7 @@ export function ProfileScreen() {
         description="Where you stand in The Bleeding Banks Territories: rank, allegiance, reputation and the medals you have earned."
       />
       <ProfileHeader onOpenPosse={() => select('posse')} />
-      <Tabs tabs={tabs} value={tab} onChange={select} label="Profile sections" idBase="profile" />
+      <Tabs tabs={tabs} value={tab} onChange={select} label="Profile sections" idBase="profile" className={styles.tabs} />
       <div {...tabPanelProps('profile', tab)}>
         {tab === 'overview' ? <RankProgression /> : null}
         {tab === 'posse' ? <PossePass /> : null}

@@ -160,8 +160,16 @@ function PardonDialog({ onClose }: { onClose: () => void }) {
                   checked={characterSlug === character.slug}
                   onChange={() => setCharacterSlug(character.slug)}
                 />
-                <img src={character.portrait.srcSmall} alt="" width={character.portrait.width} height={character.portrait.height} loading="lazy" />
-                <span>{character.name}</span>
+                <span className={styles.avatarPhoto}>
+                  <img src={character.portrait.srcSmall} alt="" width={character.portrait.width} height={character.portrait.height} loading="lazy" />
+                  {characterSlug === character.slug ? (
+                    <span className={styles.avatarCheck} aria-hidden="true">
+                      <CheckIcon size={12} strokeWidth={3} />
+                    </span>
+                  ) : null}
+                </span>
+                <span className={styles.avatarName}>{character.name}</span>
+                {character.title ? <span className={styles.avatarTitle}>{character.title}</span> : null}
               </label>
             ))}
           </fieldset>

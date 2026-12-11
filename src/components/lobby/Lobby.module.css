@@ -990,6 +990,19 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   backdrop-filter: blur(8px);
+  color: var(--text-1);
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+/* The chip opens the Profile page. */
+.identity:hover {
+  border-color: color-mix(in srgb, var(--faction-glow) 60%, var(--border));
+}
+
+.identity:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
 }
 
 .credits {
