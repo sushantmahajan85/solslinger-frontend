@@ -22,7 +22,10 @@ interface DialogProps {
   initialFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
-/** Native <dialog> rendered modally: the page behind becomes inert and focus is contained. */
+/**
+ * Native <dialog> rendered modally: the page behind becomes inert and focus is contained. Centred on wide
+ * screens, a bottom sheet on phones.
+ */
 export function Dialog({
   open,
   onClose,
@@ -76,6 +79,7 @@ export function Dialog({
       {open ? (
         <div className={styles.panel}>
           <span className={styles.rivets} aria-hidden="true" />
+          <span className={styles.grip} aria-hidden="true" />
           <header className={styles.header}>
             <div className={styles.headings}>
               {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}

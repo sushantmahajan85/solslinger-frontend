@@ -26,6 +26,8 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  /* A capped row, so a tall pane scrolls inside instead of being cut off by the panel. */
+  grid-template-rows: minmax(0, 1fr);
   max-height: calc(100dvh - 32px);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--brass) 75%, var(--border));
@@ -73,7 +75,9 @@
   gap: 18px;
   min-height: 0;
   padding: 36px 32px 28px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
   border-right: 1px solid rgba(201, 164, 92, 0.18);
   background:
     radial-gradient(90% 55% at 50% 22%, rgba(229, 199, 127, 0.16), transparent 70%),
@@ -152,6 +156,10 @@
   color: var(--text-2);
 }
 
+.panel[data-stage='settled'] .context > * {
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+}
+
 .perks {
   position: relative;
   display: grid;
@@ -190,6 +198,7 @@
 
 /* ---------------------------------------------------------------- Payment pane (right) */
 .pane {
+  position: relative;
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -519,30 +528,28 @@
 }
 
 .split {
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.015);
-}
-
-.split summary {
   display: grid;
   grid-template-columns: auto minmax(60px, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
   min-height: 40px;
   padding: 0 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+  font: inherit;
   font-size: var(--text-xs);
   font-weight: 700;
   color: var(--text-2);
-  list-style: none;
+  text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    color var(--dur-fast);
 }
 
-.split summary::-webkit-details-marker {
-  display: none;
-}
-
-.split summary::after {
+.split::after {
   content: '';
   width: 6px;
   height: 6px;
@@ -552,11 +559,16 @@
   transition: transform var(--dur-base) var(--ease-out);
 }
 
-.split[open] summary::after {
+.split[aria-expanded='true'] {
+  border-color: rgba(229, 199, 127, 0.4);
+  color: var(--text-1);
+}
+
+.split[aria-expanded='true']::after {
   transform: translateY(2px) rotate(-135deg);
 }
 
-.split summary:hover {
+.split:hover {
   color: var(--text-1);
 }
 
@@ -573,10 +585,51 @@
   height: 100%;
 }
 
-.splitBody {
+/* The split's flyout: floats over the pane next to its row and scrolls on its own. */
+.flyout {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(229, 199, 127, 0.35);
+  border-radius: 14px;
+  background: #171512;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(0, 0, 0, 0.5);
+  animation: flyout-in 180ms var(--ease-out);
+}
+
+.flyoutHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 6px 6px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.flyoutClose {
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.flyoutBody {
   display: grid;
   gap: var(--space-2);
-  padding: 0 10px 10px;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 /* ---- Alerts ---- */
@@ -634,6 +687,8 @@
 /* ---- Footer ---- */
 .footer {
   display: grid;
+  /* A capped track, so a long button label wraps instead of widening the pane. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: auto;
   padding-top: 4px;
@@ -642,6 +697,11 @@
 .footer > button,
 .actions button {
   border-radius: 14px;
+}
+
+.footer > button {
+  white-space: normal;
+  text-wrap: balance;
 }
 
 .actions {
@@ -916,6 +976,13 @@
   }
 }
 
+@keyframes flyout-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 @keyframes body-in {
   from {
     opacity: 0;
@@ -1009,6 +1076,11 @@
 
   .dialog[open] {
     animation-name: sheet-up;
+  }
+
+  /* The checkout bar and the split flyout are placed in the whole sheet, not the payment half. */
+  .pane {
+    position: static;
   }
 
   .panel {
@@ -1110,6 +1182,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dialog[open],
   .body,
+  .flyout,
   .check,
   .orbRing,
   .flow::after,

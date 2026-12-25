@@ -294,11 +294,11 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         return;
       }
       // On real money, only the Posse Pass unlocks anything yet; the other actions arrive with later modules.
-      if (!sandbox && paymentCatalog.mode === 'mainnet' && id !== 'POSSE_PASS') {
+      if (!sandbox && paymentCatalog.mode === 'mainnet' && id !== 'POSSE_PASS' && id !== 'SYNDICATE_PARDON') {
         toast.show({
           tone: 'info',
           title: `${PAID_ACTION_FALLBACK[id].label} is coming soon`,
-          message: 'Only the Posse Pass can be bought with $SLNGR for now.',
+          message: 'Only the Posse Pass and the Syndicate Pardon can be bought with $SLNGR for now.',
         });
         return;
       }

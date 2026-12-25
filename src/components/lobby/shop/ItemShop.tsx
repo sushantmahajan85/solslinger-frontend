@@ -57,6 +57,8 @@ export function ItemShop() {
   const [catalog, setCatalog] = useState<PaymentCatalog | null>(null);
   // Fallback for an API without profile.pass: a settled pass receipt.
   const [paidPass, setPaidPass] = useState(false);
+  // When the 90-day pardon lock ends, if one is running.
+  const [pardonAt, setPardonAt] = useState<string | null>(null);
   const [open, setOpen] = useState<PaidActionId | null>(null);
   // Sandbox: purchases are simulated and unlock nothing (the switch is on the lobby's bottom bar).
   const [sandbox] = useSandbox();
@@ -74,8 +76,14 @@ export function ItemShop() {
 
   const fetchBank = useCallback(async () => {
     if (!token) return null;
-    const [{ payments }, nextCatalog] = await Promise.all([api.payments(token), api.paymentCatalog(token)]);
+    const [{ payments }, nextCatalog, progression] = await Promise.all([
+      api.payments(token),
+      api.paymentCatalog(token),
+      // Only for the pardon's 90-day lock; the shop still works if this cannot be read.
+      api.progression(token).catch(() => null),
+    ]);
     return {
+      pardonAt: progression?.pardon.availableAt ?? null,
       catalog: nextCatalog,
       paidPass: payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED'),
     };
@@ -86,6 +94,7 @@ export function ItemShop() {
     if (!next) return;
     setCatalog(next.catalog);
     setPaidPass(next.paidPass);
+    setPardonAt(next.pardonAt);
   }, [fetchBank]);
 
   useEffect(() => {
@@ -95,6 +104,7 @@ export function ItemShop() {
         if (cancelled || !next) return;
         setCatalog(next.catalog);
         setPaidPass(next.paidPass);
+        setPardonAt(next.pardonAt);
       })
       .catch(() => !cancelled && setCatalog(null));
     return () => {
@@ -139,7 +149,13 @@ export function ItemShop() {
       if (!catalog.sandbox) return 'Simulated payments are not available on this server.';
       return actionOf(id) ? null : 'This is not for sale yet.';
     }
-    if (catalog.mode === 'mainnet' && id !== 'POSSE_PASS') return 'Only the Posse Pass can be bought with $SLNGR for now.';
+    if (catalog.mode === 'mainnet' && id !== 'POSSE_PASS' && id !== 'SYNDICATE_PARDON') {
+      return 'Only the Posse Pass and the Syndicate Pardon can be bought with $SLNGR for now.';
+    }
+    if (id === 'SYNDICATE_PARDON' && pardonAt && new Date(pardonAt) > new Date()) {
+      const date = new Date(pardonAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return `You switched factions recently. Your next pardon is available on ${date}.`;
+    }
     if (!actionOf(id)) return 'This is not for sale yet.';
     return null;
   };

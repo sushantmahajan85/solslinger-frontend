@@ -37,6 +37,24 @@ export interface Character {
 
 export type Rank = 'GREENHORN' | 'DRIFTER' | 'OUTLAW' | 'GUNSLINGER' | 'LEGEND';
 
+/** Module 3: rank on both paths, the Posse Pass and the pardon status (GET /me/progression). */
+export interface Progression {
+  id: string;
+  rank: Rank;
+  paths: {
+    lifetimeAc: { value: number; rank: Rank; thresholds: Record<Rank, number> };
+    /** `value` and `held` are null when the $SLNGR balance cannot be read. */
+    slingerUsd: { value: number | null; held: string | null; rank: Rank | null; thresholds: Record<Rank, number> };
+  };
+  pass: { owned: boolean; grantedAt: string | null };
+  pardon: { cooldownDays: number; lastSwitchedAt: string | null; availableAt: string | null };
+}
+
+/** Intel Archive: every rival faction with its characters (cards and bios). */
+export interface Intel {
+  factions: (Faction & { characters: Character[] })[];
+}
+
 export interface WalletSummary {
   wallet: {
     balance: number;
@@ -55,7 +73,8 @@ export interface WalletSummary {
     blocked: 'FIRST_DAY' | 'CLAIMED' | null;
     nextClaimAt: string | null;
   };
-  dropTable: { rank: Rank; amount: number }[];
+  /** `passAmount` is what a Posse Pass holder gets at that rank. */
+  dropTable: { rank: Rank; amount: number; passAmount?: number }[];
 }
 
 export interface LedgerEntry {
@@ -114,6 +133,10 @@ export interface Payment {
   mintAddress: string | null;
   memo: string;
   txSignature: string | null;
+  /** On-chain proof: the wallet that signed, and the slot and block time of the transfer. Null in sandbox. Older APIs omit them. */
+  payerAddress?: string | null;
+  confirmedSlot?: string | null;
+  blockTime?: string | null;
   createdAt: string;
   settledAt: string | null;
   legs: { leg: SplitLegId; bps: number; amountBase: string; amount: string; simulated: boolean }[];

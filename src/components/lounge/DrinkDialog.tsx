@@ -1,6 +1,7 @@
 'use client';
 
 import { Avatar, FactionBadge, frontierStyles as f } from '@/components/frontier/ui';
+import { Pick } from '@/components/payment/Pick';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
@@ -25,12 +26,12 @@ export function DrinkDialog({ playerId, onClose, onSent }: { playerId: string; o
       // The server checks the recipient and sends them the invite once the payment settles.
       params: { recipient: player.id },
       context: (
-        <div className={styles.drinkContext}>
-          <Avatar slug={player.characterSlug} faction={player.faction} name={player.username} size={40} />
-          <p>
-            A private bar invite for <strong>{player.username}</strong>.
-          </p>
-        </div>
+        <Pick
+          label="Drink for"
+          media={<Avatar slug={player.characterSlug} faction={player.faction} name={player.username} size={40} />}
+          title={player.username}
+          detail="Private bar invite"
+        />
       ),
       onSettled: () => {
         void refreshStatus();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { JourneyShell } from '@/components/layout/JourneyShell';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -26,6 +26,16 @@ export function CharacterScreen() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const dossierRef = useRef<HTMLElement>(null);
+
+  // One column on phones and tablets: the dossier (and its claim button) sits below the whole roster, so
+  // a tap on a card brings it into view. Touch only, so arrowing through the cards never jumps the page.
+  const pick = (slug: string) => {
+    setActiveSlug(slug);
+    if (!window.matchMedia('(max-width: 1000px) and (pointer: coarse)').matches) return;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => dossierRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
+  };
 
   const load = useCallback(() => {
     if (!faction) return;
@@ -103,14 +113,14 @@ export function CharacterScreen() {
                   character={character}
                   checked={character.slug === activeSlug}
                   priority={index < 4}
-                  onSelect={() => setActiveSlug(character.slug)}
+                  onSelect={() => pick(character.slug)}
                 />
               ))}
             </fieldset>
           )}
         </section>
 
-        <aside className={styles.dossierColumn} aria-label="Bounty dossier">
+        <aside ref={dossierRef} className={styles.dossierColumn} aria-label="Bounty dossier">
           {active ? (
             <BountyDossier
               character={active}

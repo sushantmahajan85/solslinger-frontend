@@ -23,3 +23,6 @@ export const rpcFor = (mode?: string | null): string =>
 
 export const explorerTxUrl = (signature: string, mode?: string | null) =>
   `https://explorer.solana.com/tx/${signature}${ON_DEVNET || mode === 'devnet' ? '?cluster=devnet' : ''}`;
+
+export const explorerAddressUrl = (address: string, mode?: string | null) =>
+  `https://explorer.solana.com/address/${address}${ON_DEVNET || mode === 'devnet' ? '?cluster=devnet' : ''}`;

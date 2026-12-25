@@ -16,7 +16,7 @@ export interface NavItem {
   title: string;
   icon: React.ReactNode;
   /**
-   * Milestone 2 funds Module 4 (Bank) first. A locked room shows Coming soon instead of its screen.
+   * The Bank and the Profile are open; a locked room shows Coming soon instead of its screen.
    */
   locked?: boolean;
   comingSoon?: string;

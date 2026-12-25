@@ -255,7 +255,10 @@ export function VaultHero({ data, token, refresh }: { data: BankData; token: str
                   {row.rank.charAt(0)}
                 </span>
                 <span className={styles.rankName}>{titleCase(row.rank)}</span>
-                <span className={styles.rankDrop}>{formatCredits(row.amount)} BC</span>
+                <span className={styles.rankDrop}>
+                  {formatCredits(row.amount)} BC
+                  {row.passAmount ? <span className={styles.rankPass}>{formatCredits(row.passAmount)} with the pass</span> : null}
+                </span>
                 {state === 'current' ? <span className={styles.you}>You</span> : null}
               </li>
             );

@@ -963,17 +963,6 @@
   color: var(--text-1);
 }
 
-.summaryLine {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
-
-.summaryLine strong {
-  color: var(--text-1);
-}
-
 .blocked {
   display: flex;
   align-items: flex-start;
