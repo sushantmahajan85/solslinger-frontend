@@ -8,7 +8,7 @@ import { ITEM_ICONS } from '@/components/payment/ItemArt';
 import { CheckIcon } from '@/components/ui/Icons';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
-import { PAID_ACTION_FALLBACK } from '@/lib/frontier/config';
+import { PAID_ACTION_FALLBACK, SANDBOX_EFFECTS } from '@/lib/frontier/config';
 import { formatUsd } from '@/lib/format';
 import { useSandbox } from '@/lib/sandbox';
 import { useSession } from '@/lib/session';
@@ -60,7 +60,7 @@ export function ItemShop() {
   // When the 90-day pardon lock ends, if one is running.
   const [pardonAt, setPardonAt] = useState<string | null>(null);
   const [open, setOpen] = useState<PaidActionId | null>(null);
-  // Sandbox: purchases are simulated and unlock nothing (the switch is on the lobby's bottom bar).
+  // Sandbox: payments are simulated (the switch is on the lobby's bottom bar). Only SANDBOX_EFFECTS take effect.
   const [sandbox] = useSandbox();
   const [paying, setPaying] = useState<{ id: PaidActionId; purchase: Purchase } | null>(null);
   const passOwned = profile?.pass?.owned ?? paidPass;
@@ -145,11 +145,8 @@ export function ItemShop() {
   const blockedReason = (id: PaidActionId) => {
     if (!catalog) return 'The Bank is not answering right now. Try again in a moment.';
     if (!catalog.mode) return 'The counter is closed: paid actions are not switched on yet.';
-    if (sandbox) {
-      if (!catalog.sandbox) return 'Simulated payments are not available on this server.';
-      return actionOf(id) ? null : 'This is not for sale yet.';
-    }
-    if (catalog.mode === 'mainnet' && id !== 'POSSE_PASS' && id !== 'SYNDICATE_PARDON') {
+    if (sandbox && !catalog.sandbox) return 'Simulated payments are not available on this server.';
+    if (!sandbox && catalog.mode === 'mainnet' && id !== 'POSSE_PASS' && id !== 'SYNDICATE_PARDON') {
       return 'Only the Posse Pass and the Syndicate Pardon can be bought with $SLNGR for now.';
     }
     if (id === 'SYNDICATE_PARDON' && pardonAt && new Date(pardonAt) > new Date()) {
@@ -169,7 +166,7 @@ export function ItemShop() {
         // Not remembered; the call-out simply shows again next visit.
       }
     }
-    if (id === 'POSSE_PASS' && passOwned && !sandbox) {
+    if (id === 'POSSE_PASS' && passOwned) {
       toast.show({
         tone: 'success',
         eyebrow: 'Posse Pass',
@@ -261,8 +258,8 @@ export function ItemShop() {
           onClose={() => setPaying(null)}
           refresh={load}
           onSettled={(payment) => {
-            if (sandbox) {
-              // Nothing real changed: no pass, no pardon, no drink. The receipt is in the Bank's Sandbox list.
+            if (sandbox && !SANDBOX_EFFECTS.includes(payment.action)) {
+              // Nothing changed: no drink, no pin. The receipt is in the Bank's Sandbox list.
               toast.show({
                 tone: 'info',
                 eyebrow: 'Sandbox',
