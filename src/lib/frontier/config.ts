@@ -75,6 +75,9 @@ export const PAID_ACTION_FALLBACK: Record<PaidActionId, { label: string; usdCent
   MEGAPHONE_PIN: { label: 'Megaphone Pin', usdCents: 100 },
 };
 
+/** The paid actions that really take effect when simulated in the sandbox, under the same rules as a real payment. */
+export const SANDBOX_EFFECTS: readonly PaidActionId[] = ['POSSE_PASS', 'SYNDICATE_PARDON'];
+
 export const POSSE_PASS_BENEFITS = [
   { title: 'Verified badge', detail: 'A brass seal beside your name everywhere in the Territories.' },
   { title: '12-image hidden Profile Canvas', detail: 'A private gallery, opened only to outlaws you share a drink with.' },

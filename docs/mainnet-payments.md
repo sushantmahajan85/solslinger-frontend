@@ -237,6 +237,18 @@ Only send `action`. Always display the quote's `amount` and `priceUsd`, never a 
 
 ---
 
+### 4.5 Sandbox purchases
+
+`POST /api/payments` with `sandbox: true` returns a `mock` quote: no wallet transfer, confirmed with a simulated
+signature, and listed under `GET /api/payments?kind=sandbox`.
+
+- **Posse Pass and Syndicate Pardon** (`SANDBOX_EFFECTS`) take effect on the player's account under the same rules
+  and error codes (`PASS_OWNED`, pardon target checks, 90-day lock). Refresh the profile after settling. A sandbox
+  pardon does not affect the shared map.
+- **Drink and Megaphone Pin** change nothing.
+
+---
+
 ## 5. Error codes
 
 | Code | HTTP | When | What to show / do |

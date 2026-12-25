@@ -3,7 +3,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 // Sandbox mode is each player's own switch, remembered in this browser only. It never changes what the server
-// does for anyone else: a sandbox payment settles nothing real and is listed apart from real receipts.
+// does for anyone else: a sandbox payment moves no tokens and is listed apart from real receipts.
+// A sandbox Posse Pass or Pardon does take effect on the player's own account.
 const KEY = 'solslinger.sandbox';
 const listeners = new Set<() => void>();
 

@@ -20,7 +20,7 @@ import {
   type Rank,
   type WalletSummary,
 } from '@/lib/types';
-import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
+import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, SANDBOX_EFFECTS, TIME, type DuelTierId, type MedalId } from './config';
 import { higherRank, pathProgress, readJson, useCharacterCatalog, easternDayKey, writeJson, type CharacterCatalog } from './hooks';
 import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
 
@@ -189,7 +189,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
   const [paymentCatalog, setPaymentCatalog] = useState<PaymentCatalog | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [progression, setProgression] = useState<Progression | null>(null);
-  // Sandbox: purchases are simulated and unlock nothing (the switch is on the lobby's bottom bar).
+  // Sandbox: payments are simulated (the switch is on the lobby's bottom bar). Only SANDBOX_EFFECTS take effect.
   const [sandbox] = useSandbox();
   const [paying, setPaying] = useState<({ action: PayAction } & PayOptions) | null>(null);
 
@@ -302,7 +302,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         });
         return;
       }
-      if (!sandbox && id === 'POSSE_PASS' && posseOwned) {
+      if (id === 'POSSE_PASS' && posseOwned) {
         toast.show({ tone: 'success', title: 'You already hold the Posse Pass', message: 'It is yours for good.' });
         return;
       }
@@ -450,8 +450,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
           onClose={() => setPaying(null)}
           sandbox={sandbox}
           onSettled={(payment) => {
-            if (sandbox) {
-              // Nothing real changed. The receipt is in the Bank's Sandbox list.
+            if (sandbox && !SANDBOX_EFFECTS.includes(payment.action)) {
+              // Nothing changed. The receipt is in the Bank's Sandbox list.
               toast.show({
                 tone: 'info',
                 eyebrow: 'Sandbox',
