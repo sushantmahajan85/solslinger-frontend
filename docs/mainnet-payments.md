@@ -244,7 +244,7 @@ signature, and listed under `GET /api/payments?kind=sandbox`.
 
 - **Posse Pass and Syndicate Pardon** (`SANDBOX_EFFECTS`) take effect on the player's account under the same rules
   and error codes (`PASS_OWNED`, pardon target checks, 90-day lock). Refresh the profile after settling. A sandbox
-  pardon does not affect the shared map.
+  pardon counts for the Traitor Penalty like a real one.
 - **Drink and Megaphone Pin** change nothing.
 
 ---
