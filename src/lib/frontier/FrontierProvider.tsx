@@ -5,20 +5,19 @@ import { Checkout, type PayAction } from '@/components/payment/Checkout';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { useSandbox } from '@/lib/sandbox';
-import { fetchTokenBalance } from '@/lib/slingerPay';
 import {
   type Character,
   type FactionTheme,
-  isOnChain,
   type PaidActionId,
   type Payment,
   type PaymentCatalog,
   type Profile,
+  type Progression,
   type Rank,
   type WalletSummary,
 } from '@/lib/types';
 import { BOUNTY, LOUNGE, MEDALS, PAID_ACTION_FALLBACK, REMATCH_COOLDOWN_MS, TIME, type DuelTierId, type MedalId } from './config';
-import { higherRank, pathProgress, readJson, useCharacterCatalog, easternDayKey, writeJson, type CharacterCatalog } from './hooks';
+import { readJson, useCharacterCatalog, easternDayKey, writeJson, type CharacterCatalog } from './hooks';
 import { DUEL_HISTORY, PLAYERS, SEEDED_BLOOD_DEBT, type MockPlayer } from './mock';
 
 /* ---------------------------------------------------------------- Persisted prototype state */
@@ -60,7 +59,6 @@ interface PrototypeState {
   yellowBelly: Record<string, number>;
   bloodDebts: BloodDebt[];
   duels: DuelRecord[];
-  posseLocal: boolean;
   pardon: { from: FactionTheme; to: FactionTheme; characterSlug: string; at: number } | null;
 }
 
@@ -90,7 +88,6 @@ const freshState = (now: number): PrototypeState => ({
     },
   ],
   duels: DUEL_HISTORY.map((d) => ({ ...d, at: now - d.minutesAgo * TIME.MINUTE, kind: 'duel' as const })),
-  posseLocal: false,
   pardon: null,
 });
 
@@ -140,6 +137,9 @@ interface FrontierValue {
   /** USD value of the $SLNGR held, or null when it cannot be read (sandbox mode, RPC down). */
   slingerUsd: number | null;
   slingerHeld: string | null;
+  /** Module 3 from the server: rank on both paths, Posse Pass and pardon status. */
+  progression: Progression | null;
+  refreshProgression: () => Promise<void>;
   refreshBank: () => Promise<void>;
   acBalance: number;
   lifetimeAc: number;
@@ -165,7 +165,6 @@ interface FrontierValue {
   addBloodDebt: (hunterId: string, bounty: number) => void;
   updateBloodDebt: (id: string, patch: Partial<BloodDebt>) => void;
   markYellowBelly: (playerId: string) => void;
-  recordPardon: (to: FactionTheme, characterSlug: string) => void;
   medalProgress: Record<MedalId, number>;
 }
 
@@ -179,7 +178,7 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [paymentCatalog, setPaymentCatalog] = useState<PaymentCatalog | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [slingerHeld, setSlingerHeld] = useState<string | null>(null);
+  const [progression, setProgression] = useState<Progression | null>(null);
   // Sandbox: purchases are simulated and unlock nothing (the switch is on the lobby's bottom bar).
   const [sandbox] = useSandbox();
   const [paying, setPaying] = useState<({ action: PayAction } & PayOptions) | null>(null);
@@ -197,59 +196,57 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     if (nextPayments.status === 'fulfilled') setPayments(nextPayments.value.payments);
   }, [token]);
 
+  // Rank, Posse Pass and pardon status come from the server, which also reads the wallet's $SLNGR.
+  const refreshProgression = useCallback(async () => {
+    try {
+      setProgression(await api.progression(token));
+    } catch {
+      // Keep what is shown; the next refresh tries again.
+    }
+  }, [token]);
+
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([api.wallet(token), api.paymentCatalog(token), api.payments(token)]).then(([s, c, p]) => {
-      if (cancelled) return;
-      if (s.status === 'fulfilled') setSummary(s.value);
-      if (c.status === 'fulfilled') setPaymentCatalog(c.value);
-      if (p.status === 'fulfilled') setPayments(p.value.payments);
-    });
+    Promise.allSettled([api.wallet(token), api.paymentCatalog(token), api.payments(token), api.progression(token)]).then(
+      ([s, c, p, g]) => {
+        if (cancelled) return;
+        if (s.status === 'fulfilled') setSummary(s.value);
+        if (c.status === 'fulfilled') setPaymentCatalog(c.value);
+        if (p.status === 'fulfilled') setPayments(p.value.payments);
+        if (g.status === 'fulfilled') setProgression(g.value);
+      },
+    );
     return () => {
       cancelled = true;
     };
   }, [token]);
 
-  // $SLNGR held, read straight from the chain; sandbox mode holds no tokens.
-  const mint = isOnChain(paymentCatalog?.mode) ? paymentCatalog.token.mint : null;
-  const decimals = paymentCatalog?.token.decimals ?? 0;
-  useEffect(() => {
-    if (!mint) return;
-    let cancelled = false;
-    fetchTokenBalance(profile.walletAddress, mint, decimals)
-      .then((held) => {
-        if (!cancelled) setSlingerHeld(held);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [mint, decimals, profile.walletAddress, payments.length]);
-
-  const slingerUsd = slingerHeld !== null && paymentCatalog ? Number(slingerHeld) * paymentCatalog.priceUsd : null;
+  const slingerHeld = progression?.paths.slingerUsd.held ?? null;
+  const slingerUsd = progression?.paths.slingerUsd.value ?? null;
   // The API's record is the truth. The receipts check only covers an API that predates profile.pass.
   const posseOwned =
+    progression?.pass.owned ??
     profile.pass?.owned ??
     payments.some((payment) => payment.action === 'POSSE_PASS' && payment.status === 'SETTLED');
 
   const characterBySlug = useCallback((slug: string) => characters?.bySlug.get(slug) ?? null, [characters]);
 
-  const lifetimeAc = (summary?.wallet.lifetimeEarned ?? 0) + state.acEarned;
+  const lifetimeAc = (progression?.paths.lifetimeAc.value ?? summary?.wallet.lifetimeEarned ?? 0) + state.acEarned;
   const me = useMemo<Me>(() => {
-    const faction = state.pardon?.to ?? profile.faction?.themeKey ?? 'outlaws';
-    const characterSlug = state.pardon?.characterSlug ?? profile.character?.slug ?? '';
-    const rank = higherRank(pathProgress('credits', lifetimeAc).rank, pathProgress('wallet', slingerUsd ?? 0).rank);
+    // Faction, character and rank all come from the server: a pardon changes the session's profile.
+    const faction = profile.faction?.themeKey ?? 'outlaws';
+    const characterSlug = profile.character?.slug ?? '';
     return {
       id: 'me',
       username: profile.username ?? 'Unnamed drifter',
       walletAddress: profile.walletAddress,
       faction,
       characterSlug,
-      character: characters?.bySlug.get(characterSlug) ?? (state.pardon ? null : profile.character),
-      rank,
+      character: characters?.bySlug.get(characterSlug) ?? profile.character,
+      rank: progression?.rank ?? 'GREENHORN',
       verified: posseOwned,
     };
-  }, [state.pardon, profile, lifetimeAc, slingerUsd, characters, posseOwned]);
+  }, [profile, progression, characters, posseOwned]);
 
   const priceOf = useCallback(
     (id: PaidActionId) => {
@@ -276,11 +273,11 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         return;
       }
       // On real money, only the Posse Pass unlocks anything yet; the other actions arrive with later modules.
-      if (!sandbox && paymentCatalog.mode === 'mainnet' && id !== 'POSSE_PASS') {
+      if (!sandbox && paymentCatalog.mode === 'mainnet' && id !== 'POSSE_PASS' && id !== 'SYNDICATE_PARDON') {
         toast.show({
           tone: 'info',
           title: `${PAID_ACTION_FALLBACK[id].label} is coming soon`,
-          message: 'Only the Posse Pass can be bought with $SLNGR for now.',
+          message: 'Only the Posse Pass and the Syndicate Pardon can be bought with $SLNGR for now.',
         });
         return;
       }
@@ -319,6 +316,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
       payments,
       slingerUsd,
       slingerHeld,
+      progression,
+      refreshProgression,
       refreshBank,
       acBalance: (summary?.wallet.balance ?? 0) + state.acDelta,
       lifetimeAc,
@@ -377,8 +376,6 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
         })),
       markYellowBelly: (playerId) =>
         update((s) => ({ yellowBelly: { ...s.yellowBelly, [playerId]: Date.now() + BOUNTY.yellowBellyMs } })),
-      recordPardon: (to, characterSlug) =>
-        update(() => ({ pardon: { from: me.faction, to, characterSlug, at: Date.now() } })),
       medalProgress: {
         'cold-cocked': Math.min(state.streak, MEDALS[0].goal),
         untouchable: Math.min(state.standYourGround, MEDALS[1].goal),
@@ -397,6 +394,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
     payments,
     slingerUsd,
     slingerHeld,
+    progression,
+    refreshProgression,
     refreshBank,
     lifetimeAc,
     posseOwned,
@@ -431,6 +430,8 @@ export function FrontierProvider({ profile, token, children }: { profile: Profil
               });
               return;
             }
+            // A pass or a pardon changes rank, perks and (for a pardon) the faction: read them again.
+            void refreshProgression();
             paying.onSettled?.(payment);
           }}
           description={paying.description}

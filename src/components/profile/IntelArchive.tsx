@@ -2,43 +2,45 @@
 
 /* eslint-disable @next/next/no-img-element -- portraits are served pre-optimised by the API */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EmptyState, FactionBadge, frontierStyles as f } from '@/components/frontier/ui';
 import { Dialog } from '@/components/ui/Dialog';
 import { SearchIcon } from '@/components/ui/Icons';
 import { FACTION_ORDER, FACTION_SHORT, themeFromSlug } from '@/lib/frontier/config';
+import { api } from '@/lib/api';
 import { useFrontier } from '@/lib/frontier/FrontierProvider';
-import { PLAYERS } from '@/lib/frontier/mock';
-import type { Character, FactionTheme } from '@/lib/types';
+import type { Character, FactionTheme, Intel } from '@/lib/types';
 import styles from './Profile.module.css';
 
-/** Notoriety 1–5: how many outlaws ride under this face, weighted by their rank. */
-function notoriety(slug: string) {
-  const riders = PLAYERS.filter((p) => p.characterSlug === slug);
-  const weight = riders.reduce((sum, p) => sum + ['GREENHORN', 'DRIFTER', 'OUTLAW', 'GUNSLINGER', 'LEGEND'].indexOf(p.rank) + 1, 0);
-  return Math.max(1, Math.min(5, Math.round(weight / 2)));
-}
-
-function Stars({ value }: { value: number }) {
-  return (
-    <span className={styles.stars} aria-label={`Notoriety ${value} of 5`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} data-on={n <= value} aria-hidden="true" />
-      ))}
-    </span>
-  );
-}
-
 export function IntelArchive() {
-  const { me, characters } = useFrontier();
+  const { me, token } = useFrontier();
+  // The rival cards come from the server, which knows which faction is the player's own (it changes after a pardon).
+  const [intel, setIntel] = useState<Intel | null>(null);
+  const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<FactionTheme | 'all'>('all');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<Character | null>(null);
 
-  if (!characters) return <EmptyState title="Opening the archive…" message="Fetching the dossiers." />;
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .intel(token)
+      .then((next) => {
+        if (cancelled) return;
+        setIntel(next);
+        setFailed(false);
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [token, me.faction]);
+
+  if (failed) return <EmptyState title="The archive is locked" message="The dossiers could not be read. Try again in a moment." />;
+  if (!intel) return <EmptyState title="Opening the archive…" message="Fetching the dossiers." />;
 
   const enemyFactions = FACTION_ORDER.filter((t) => t !== me.faction);
-  const enemies = characters.characters.filter((c) => c.faction && themeFromSlug(c.faction.slug) !== me.faction);
+  const enemies = intel.factions.flatMap((faction) => faction.characters);
   const shown = enemies.filter((c) => {
     const theme = themeFromSlug(c.faction?.slug ?? '');
     const matchesFaction = filter === 'all' || theme === filter;
@@ -90,7 +92,6 @@ export function IntelArchive() {
                   <span className={styles.wantedAlias}>“{character.title}”</span>
                   <span className={styles.wantedMeta}>
                     <FactionBadge faction={theme} />
-                    <Stars value={notoriety(character.slug)} />
                   </span>
                   <span className={styles.wantedBio}>{character.lore}</span>
                 </button>
@@ -115,7 +116,6 @@ export function IntelArchive() {
               <p className={styles.wantedAlias}>“{open.title}”</p>
               <div className={f.row}>
                 <FactionBadge faction={themeFromSlug(open.faction?.slug ?? '')} />
-                <Stars value={notoriety(open.slug)} />
               </div>
               <p className={f.muted}>{open.lore}</p>
               {open.background ? <p className={f.muted}>{open.background}</p> : null}

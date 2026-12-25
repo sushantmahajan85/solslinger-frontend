@@ -4,12 +4,14 @@ import type {
   Character,
   DemoCounts,
   Faction,
+  Intel,
   LedgerEntry,
   LoungePlayer,
   PaidActionId,
   Payment,
   PaymentCatalog,
   Profile,
+  Progression,
   WalletSummary,
 } from './types';
 
@@ -104,6 +106,8 @@ export const api = {
     }),
   payment: (token: string, id: string) =>
     request<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}`, { token }),
+  progression: (token: string) => request<Progression>('/me/progression', { token }),
+  intel: (token: string) => request<Intel>('/intel', { token }),
   /** Real receipts by default; `sandbox` lists the simulated ones, which are kept apart. */
   payments: (token: string, kind: 'live' | 'sandbox' = 'live') =>
     request<{ payments: Payment[] }>(`/payments${kind === 'sandbox' ? '?kind=sandbox' : ''}`, { token }),

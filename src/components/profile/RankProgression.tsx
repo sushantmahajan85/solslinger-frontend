@@ -119,10 +119,8 @@ export function RankProgression() {
           current={me.rank}
           note={
             slingerUsd === null
-              ? paymentCatalog?.mode === 'devnet' || paymentCatalog?.mode === 'mainnet'
-                ? 'Your $SLNGR balance could not be read from Solana; counted as $0 for now.'
-                : 'Sandbox mode holds no $SLNGR, so this path reads $0.'
-              : `Valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLNGR (mock price while no pool exists).`
+              ? 'Your $SLNGR balance could not be read right now; counted as $0 until it can. Your rank never drops.'
+              : `Read from your wallet by the server and valued at $${paymentCatalog?.priceUsd.toFixed(2)} per $SLNGR (a fixed price until the token has a market).`
           }
         />
       </div>
