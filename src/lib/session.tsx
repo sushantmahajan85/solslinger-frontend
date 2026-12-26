@@ -11,6 +11,12 @@ const TOKEN_KEY = 'solslinger.session';
 const AGE_KEY = 'solslinger.age-confirmed';
 // The last passport the API returned, so a returning player is let in at once instead of waiting for the network.
 const PROFILE_KEY = 'solslinger.passport';
+// The adapter wallet-adapter-react adds on Android browsers. Every request to it opens the wallet app.
+const MOBILE_WALLET = 'Mobile Wallet Adapter';
+/** How long to wait for the wallet to answer a signature request before offering a retry. */
+const SIGN_TIMEOUT_MS = 90_000;
+
+type Challenge = Awaited<ReturnType<typeof api.requestNonce>>;
 
 export type SessionStatus = 'restoring' | 'signed-out' | 'signing-in' | 'signed-in';
 
@@ -66,10 +72,18 @@ function readPassport(token: string): Profile | null {
 }
 
 class UsernameCancelled extends Error {}
+class WalletTimeout extends Error {}
+
+const withTimeout = <T,>(promise: Promise<T>, ms: number) =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new WalletTimeout()), ms);
+    promise.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
 
 const friendlyWalletError = (err: unknown) => {
   const name = (err as { name?: string })?.name ?? '';
   const message = (err as { message?: string })?.message ?? '';
+  if (err instanceof WalletTimeout) return 'Your wallet did not answer in time. Open it, then try signing in again.';
   if (/reject|denied|cancel/i.test(`${name} ${message}`)) return 'Signature request was declined in your wallet.';
   if (err instanceof ApiError) return err.message;
   console.error('[session] wallet sign-in failed', err);
@@ -78,8 +92,20 @@ const friendlyWalletError = (err: unknown) => {
     : 'We could not verify your wallet. Please try again.';
 };
 
-export function SessionProvider({ children }: { children: React.ReactNode }) {
+export function SessionProvider({
+  children,
+  connectError = null,
+  onClearConnectError,
+}: {
+  children: React.ReactNode;
+  /** Why the last wallet connection failed, reported by the wallet provider. */
+  connectError?: string | null;
+  onClearConnectError?: () => void;
+}) {
   const wallet = useWallet();
+  const isMobileWallet = wallet.wallet?.adapter.name === MOBILE_WALLET;
+  // A nonce fetched ahead of the tap, so the signature request follows the tap with no network wait between.
+  const readyChallenge = useRef<{ wallet: string; challenge: Challenge } | null>(null);
   const [status, setStatus] = useState<SessionStatus>('restoring');
   const [profile, setProfileState] = useState<Profile | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -194,10 +220,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setStatus('signing-in');
     try {
       const walletAddress = publicKey.toBase58();
-      const challenge = await api.requestNonce(walletAddress);
+      const ready = readyChallenge.current;
+      readyChallenge.current = null;
+      const usable = ready?.wallet === walletAddress && Date.parse(ready.challenge.expiresAt) - Date.now() > 30_000;
+      const challenge = usable ? ready.challenge : await api.requestNonce(walletAddress);
       // New wallets pick a username before being asked to sign.
       const username = challenge.usernameRequired ? await askUsername() : undefined;
-      const signature = await signMessage(new TextEncoder().encode(challenge.message));
+      const signature = await withTimeout(signMessage(new TextEncoder().encode(challenge.message)), SIGN_TIMEOUT_MS);
       const result = await api.verify({
         walletAddress,
         nonce: challenge.nonce,
@@ -219,14 +248,31 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     pendingSignIn.current = true;
   }, []);
 
-  // Start signing as soon as a user-selected wallet finishes connecting.
+  // Start signing as soon as a user-selected wallet finishes connecting. Not on a phone's mobile wallet: the
+  // browser only lets the page open the wallet app straight after a tap, so there the player taps "Sign in".
   useEffect(() => {
     if (wallet.connected && pendingSignIn.current && status === 'signed-out') {
       pendingSignIn.current = false;
-       
-      void signIn();
+      // Queued, so the state changes signIn makes happen after this effect has finished.
+      if (!isMobileWallet) queueMicrotask(() => void signIn());
     }
-  }, [wallet.connected, status, signIn]);
+  }, [wallet.connected, status, signIn, isMobileWallet]);
+
+  const address = wallet.publicKey?.toBase58() ?? null;
+  useEffect(() => {
+    if (!isMobileWallet || !address || status !== 'signed-out') return;
+    let cancelled = false;
+    api
+      .requestNonce(address)
+      .then((challenge) => {
+        if (!cancelled) readyChallenge.current = { wallet: address, challenge };
+      })
+      // The tap fetches it again and reports any error then.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isMobileWallet, address, status, error]);
 
   // If the wallet that owns this session disconnects or switches account, end the session.
   const previousKey = useRef<string | null>(null);
@@ -246,7 +292,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       status,
       profile,
       token,
-      error,
+      error: error ?? connectError,
       ageConfirmed: ageConfirmed || Boolean(profile?.ageConfirmedAt),
       confirmAge,
       requestSignIn,
@@ -256,13 +302,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       cancelUsername,
       signOut,
       setProfile: setProfileState,
-      clearError: () => setError(null),
+      clearError: () => {
+        setError(null);
+        onClearConnectError?.();
+      },
     }),
     [
       status,
       profile,
       token,
       error,
+      connectError,
+      onClearConnectError,
       ageConfirmed,
       confirmAge,
       requestSignIn,

@@ -3,7 +3,7 @@
 import { useWallet } from '@solana/wallet-adapter-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { AlertIcon, ArrowRightIcon, WalletIcon } from '@/components/ui/Icons';
@@ -62,6 +62,14 @@ export function LandingScreen() {
   usePointerParallax(screenRef);
 
   const { status, profile, ageConfirmed, error } = session;
+
+  // A player who just signed in here goes straight to their next step. A restored session stays on this screen.
+  const previousStatus = useRef(status);
+  useEffect(() => {
+    const previous = previousStatus.current;
+    previousStatus.current = status;
+    if (previous === 'signing-in' && status === 'signed-in' && profile) router.push(routeFor(profile.nextStep));
+  }, [status, profile, router]);
   const walletBusy = wallet.connecting && status === 'signed-out';
   const needsSignature = status === 'signed-out' && wallet.connected;
 
@@ -187,6 +195,12 @@ export function LandingScreen() {
                 Connect wallet
               </Button>
             )}
+
+            {walletBusy ? (
+              <Button variant="ghost" onClick={() => void wallet.disconnect().catch(() => undefined)}>
+                Cancel
+              </Button>
+            ) : null}
 
             {error && status !== 'signed-in' ? (
               <p className={styles.error} role="alert">

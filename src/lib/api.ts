@@ -54,14 +54,20 @@ async function request<T>(path: string, init: RequestInit & { token?: string | n
   return body as T;
 }
 
-const post = <T>(path: string, body: unknown, token?: string | null) =>
-  request<T>(path, { method: 'POST', body: JSON.stringify(body), token });
+const post = <T>(path: string, body: unknown, token?: string | null, signal?: AbortSignal) =>
+  request<T>(path, { method: 'POST', body: JSON.stringify(body), token, signal });
+
+// Sign-in must end in an error the player can retry, never a spinner that waits forever.
+const signInDeadline = () => AbortSignal.timeout(30_000);
 
 export const api = {
   requestNonce: (walletAddress: string) =>
-    post<{ nonce: string; message: string; expiresAt: string; usernameRequired: boolean }>('/auth/nonce', {
-      walletAddress,
-    }),
+    post<{ nonce: string; message: string; expiresAt: string; usernameRequired: boolean }>(
+      '/auth/nonce',
+      { walletAddress },
+      null,
+      signInDeadline(),
+    ),
   usernameAvailable: (username: string) =>
     request<{ available: boolean; reason?: string }>(`/auth/username-available?username=${encodeURIComponent(username)}`),
   verify: (payload: {
@@ -70,7 +76,7 @@ export const api = {
     signature: string;
     ageConfirmed: boolean;
     username?: string;
-  }) => post<{ token: string; profile: Profile }>('/auth/verify', payload),
+  }) => post<{ token: string; profile: Profile }>('/auth/verify', payload, null, signInDeadline()),
   me: (token: string) => request<{ profile: Profile }>('/me', { token }),
   completeOnboarding: (token: string) => post<{ profile: Profile }>('/me/onboarding/complete', {}, token),
   chooseFaction: (token: string, faction: string) =>
