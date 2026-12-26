@@ -1580,3 +1580,13 @@
     font-size: 13px;
   }
 }
+
+@media (pointer: coarse) {
+  .address {
+    min-height: 40px;
+  }
+
+  .inlineLink {
+    min-height: 32px;
+  }
+}

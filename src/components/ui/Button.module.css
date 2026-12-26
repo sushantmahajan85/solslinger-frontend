@@ -191,3 +191,24 @@
   color: var(--text-3);
   cursor: not-allowed;
 }
+
+/* Phones: a long label wraps inside the button instead of pushing it off the screen. */
+@media (max-width: 560px) {
+  .md,
+  .lg {
+    max-width: 100%;
+    height: auto;
+    padding-block: var(--space-2);
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .md {
+    min-height: 44px;
+  }
+
+  .lg {
+    min-height: 52px;
+  }
+}

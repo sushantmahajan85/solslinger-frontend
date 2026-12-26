@@ -600,3 +600,36 @@
   color: var(--gold-bright);
   white-space: nowrap;
 }
+
+@media (max-width: 560px) {
+  .ladder {
+    padding: var(--space-4);
+  }
+
+  .ladder ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .ladder ol::before {
+    display: none;
+  }
+
+  .ladder li {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    gap: var(--space-3);
+    text-align: left;
+  }
+
+  .ladder .rankDrop {
+    justify-self: end;
+    text-align: right;
+  }
+
+  .ladder .you {
+    top: -4px;
+    left: 30px;
+  }
+}
