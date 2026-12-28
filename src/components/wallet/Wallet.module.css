@@ -89,6 +89,12 @@
   color: var(--text-2);
 }
 
+.noWalletText a {
+  display: inline-block;
+  padding-block: var(--space-2);
+  text-decoration: underline;
+}
+
 .installLinks {
   display: flex;
   flex-wrap: wrap;

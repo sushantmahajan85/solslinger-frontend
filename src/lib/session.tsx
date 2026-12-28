@@ -1,5 +1,6 @@
 'use client';
 
+import type { Adapter, SignInMessageSignerWalletAdapter } from '@solana/wallet-adapter-base';
 import { useWallet } from '@solana/wallet-adapter-react';
 import bs58 from 'bs58';
 import { useRouter } from 'next/navigation';
@@ -11,12 +12,12 @@ const TOKEN_KEY = 'solslinger.session';
 const AGE_KEY = 'solslinger.age-confirmed';
 // The last passport the API returned, so a returning player is let in at once instead of waiting for the network.
 const PROFILE_KEY = 'solslinger.passport';
-// The adapter wallet-adapter-react adds on Android browsers. Every request to it opens the wallet app.
+// Solana's Mobile Wallet Adapter, present in Chrome on Android. Every request to it opens the wallet app.
 const MOBILE_WALLET = 'Mobile Wallet Adapter';
 /** How long to wait for the wallet to answer a signature request before offering a retry. */
 const SIGN_TIMEOUT_MS = 90_000;
 
-type Challenge = Awaited<ReturnType<typeof api.requestNonce>>;
+type SignInInput = Awaited<ReturnType<typeof api.requestSignInInput>>['input'];
 
 export type SessionStatus = 'restoring' | 'signed-out' | 'signing-in' | 'signed-in';
 
@@ -30,6 +31,8 @@ interface SessionValue {
   /** Call after the user picks a wallet; signing starts as soon as it connects. */
   requestSignIn: () => void;
   signIn: () => Promise<void>;
+  /** One-step sign-in for the mobile wallet. Call it straight from the tap, without selecting it first. */
+  signInMobile: (adapter: Adapter) => Promise<void>;
   /** True while sign-in is waiting for a new wallet to pick a username. */
   usernamePrompt: boolean;
   submitUsername: (username: string) => void;
@@ -104,8 +107,14 @@ export function SessionProvider({
 }) {
   const wallet = useWallet();
   const isMobileWallet = wallet.wallet?.adapter.name === MOBILE_WALLET;
-  // A nonce fetched ahead of the tap, so the signature request follows the tap with no network wait between.
-  const readyChallenge = useRef<{ wallet: string; challenge: Challenge } | null>(null);
+  const hasMobileWallet = wallet.wallets.some((w) => w.adapter.name === MOBILE_WALLET);
+  // Fetched ahead of the tap, so the wallet app opens with no network wait between.
+  const readyInput = useRef<SignInInput | null>(null);
+  // The latest wallet context, for use after waiting on the wallet app.
+  const walletRef = useRef(wallet);
+  useEffect(() => {
+    walletRef.current = wallet;
+  });
   const [status, setStatus] = useState<SessionStatus>('restoring');
   const [profile, setProfileState] = useState<Profile | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -209,7 +218,47 @@ export function SessionProvider({
     await wallet.disconnect().catch(() => undefined);
   }, [clearSession, wallet]);
 
+  // Sign In With Solana: the wallet connects and signs in a single visit. Connecting first and signing second
+  // makes the wallet accept a saved authorization on the second visit, which Phantom can refuse.
+  const signInMobile = useCallback(
+    async (adapter: Adapter) => {
+      setError(null);
+      setStatus('signing-in');
+      try {
+        const ready = readyInput.current;
+        readyInput.current = null;
+        const usable = ready && Date.parse(ready.expirationTime) - Date.now() > 30_000;
+        const input = usable ? ready : (await api.requestSignInInput()).input;
+        // A saved authorization would be reused, and nothing would be signed.
+        await adapter.disconnect().catch(() => undefined);
+        const output = await withTimeout((adapter as SignInMessageSignerWalletAdapter).signIn(input), SIGN_TIMEOUT_MS);
+        walletRef.current.select(adapter.name);
+        const proof = {
+          walletAddress: output.account.address,
+          nonce: input.nonce,
+          signature: bs58.encode(output.signature),
+          signedMessage: btoa(String.fromCharCode(...output.signedMessage)),
+          ageConfirmed: ageRef.current,
+        };
+        // The address is only known now, so a new wallet picks its username after signing.
+        const result = await api.verify(proof).catch(async (err) => {
+          if (!(err instanceof ApiError && err.code === 'USERNAME_REQUIRED')) throw err;
+          return api.verify({ ...proof, username: await askUsername() });
+        });
+        writeStorage('local', TOKEN_KEY, result.token);
+        setToken(result.token);
+        setProfileState(result.profile);
+        setStatus('signed-in');
+      } catch (err) {
+        if (!(err instanceof UsernameCancelled)) setError(friendlyWalletError(err));
+        setStatus('signed-out');
+      }
+    },
+    [askUsername],
+  );
+
   const signIn = useCallback(async () => {
+    if (isMobileWallet && wallet.wallet) return signInMobile(wallet.wallet.adapter);
     const { publicKey, signMessage } = wallet;
     if (!publicKey) return;
     if (!signMessage) {
@@ -220,10 +269,7 @@ export function SessionProvider({
     setStatus('signing-in');
     try {
       const walletAddress = publicKey.toBase58();
-      const ready = readyChallenge.current;
-      readyChallenge.current = null;
-      const usable = ready?.wallet === walletAddress && Date.parse(ready.challenge.expiresAt) - Date.now() > 30_000;
-      const challenge = usable ? ready.challenge : await api.requestNonce(walletAddress);
+      const challenge = await api.requestNonce(walletAddress);
       // New wallets pick a username before being asked to sign.
       const username = challenge.usernameRequired ? await askUsername() : undefined;
       const signature = await withTimeout(signMessage(new TextEncoder().encode(challenge.message)), SIGN_TIMEOUT_MS);
@@ -242,14 +288,13 @@ export function SessionProvider({
       if (!(err instanceof UsernameCancelled)) setError(friendlyWalletError(err));
       setStatus('signed-out');
     }
-  }, [wallet, askUsername]);
+  }, [wallet, askUsername, isMobileWallet, signInMobile]);
 
   const requestSignIn = useCallback(() => {
     pendingSignIn.current = true;
   }, []);
 
-  // Start signing as soon as a user-selected wallet finishes connecting. Not on a phone's mobile wallet: the
-  // browser only lets the page open the wallet app straight after a tap, so there the player taps "Sign in".
+  // Start signing as soon as a user-selected wallet finishes connecting. The mobile wallet signs in by itself.
   useEffect(() => {
     if (wallet.connected && pendingSignIn.current && status === 'signed-out') {
       pendingSignIn.current = false;
@@ -258,21 +303,20 @@ export function SessionProvider({
     }
   }, [wallet.connected, status, signIn, isMobileWallet]);
 
-  const address = wallet.publicKey?.toBase58() ?? null;
   useEffect(() => {
-    if (!isMobileWallet || !address || status !== 'signed-out') return;
+    if (!hasMobileWallet || status !== 'signed-out') return;
     let cancelled = false;
     api
-      .requestNonce(address)
-      .then((challenge) => {
-        if (!cancelled) readyChallenge.current = { wallet: address, challenge };
+      .requestSignInInput()
+      .then(({ input }) => {
+        if (!cancelled) readyInput.current = input;
       })
       // The tap fetches it again and reports any error then.
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [isMobileWallet, address, status, error]);
+  }, [hasMobileWallet, status, error]);
 
   // If the wallet that owns this session disconnects or switches account, end the session.
   const previousKey = useRef<string | null>(null);
@@ -297,6 +341,7 @@ export function SessionProvider({
       confirmAge,
       requestSignIn,
       signIn,
+      signInMobile,
       usernamePrompt,
       submitUsername,
       cancelUsername,
@@ -318,6 +363,7 @@ export function SessionProvider({
       confirmAge,
       requestSignIn,
       signIn,
+      signInMobile,
       usernamePrompt,
       submitUsername,
       cancelUsername,

@@ -7,6 +7,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { ENABLE_DEV_WALLET } from '@/lib/config';
 import { SessionProvider } from '@/lib/session';
 import { DevBurnerWalletAdapter } from './DevBurnerAdapter';
+import './registerMobileWallet';
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   // Phantom, Solflare, Backpack and other Wallet Standard wallets register themselves automatically.

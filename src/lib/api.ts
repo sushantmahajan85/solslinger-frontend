@@ -1,3 +1,4 @@
+import type { SolanaSignInInput } from '@solana/wallet-standard-features';
 import { API_URL } from './config';
 import type {
   AuditEntry,
@@ -68,12 +69,15 @@ export const api = {
       null,
       signInDeadline(),
     ),
+  requestSignInInput: () => post<{ input: SolanaSignInInput & { nonce: string; expirationTime: string } }>('/auth/siws', {}, null, signInDeadline()),
   usernameAvailable: (username: string) =>
     request<{ available: boolean; reason?: string }>(`/auth/username-available?username=${encodeURIComponent(username)}`),
   verify: (payload: {
     walletAddress: string;
     nonce: string;
     signature: string;
+    /** Base64 of the message the wallet wrote, for a one-step mobile sign-in. */
+    signedMessage?: string;
     ageConfirmed: boolean;
     username?: string;
   }) => post<{ token: string; profile: Profile }>('/auth/verify', payload, null, signInDeadline()),

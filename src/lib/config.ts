@@ -13,6 +13,8 @@ export const SOLANA_RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'https:/
 // Pointing the RPC at devnet (for the devnet demo mode) also points Explorer links at devnet.
 const ON_DEVNET = /devnet/i.test(SOLANA_RPC_URL);
 
+export const SOLANA_CHAIN = ON_DEVNET ? 'solana:devnet' : 'solana:mainnet';
+
 export const explorerTxUrl = (signature: string) =>
   `https://explorer.solana.com/tx/${signature}${ON_DEVNET ? '?cluster=devnet' : ''}`;
 

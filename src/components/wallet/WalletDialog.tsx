@@ -1,9 +1,10 @@
 'use client';
 
-import { WalletReadyState, type WalletName } from '@solana/wallet-adapter-base';
+import { type Adapter, WalletReadyState } from '@solana/wallet-adapter-base';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { Dialog } from '@/components/ui/Dialog';
 import { ArrowRightIcon, WalletIcon } from '@/components/ui/Icons';
+import { useSession } from '@/lib/session';
 import styles from './Wallet.module.css';
 
 const SUGGESTED_WALLETS = [
@@ -11,6 +12,11 @@ const SUGGESTED_WALLETS = [
   { name: 'Solflare', url: 'https://solflare.com/download' },
   { name: 'Backpack', url: 'https://backpack.app/download' },
 ];
+
+// On a phone, a wallet app's own browser has the wallet built in, so it works where handing over from Chrome
+// or Safari does not. This link reopens the current page inside Phantom.
+const phantomBrowseUrl = () =>
+  `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`;
 
 export function WalletDialog({
   open,
@@ -22,14 +28,22 @@ export function WalletDialog({
   onSelected: () => void;
 }) {
   const { wallets, select } = useWallet();
+  const { signInMobile } = useSession();
   const available = wallets.filter(
     (w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable,
   );
 
-  const choose = (name: WalletName) => {
-    onSelected();
-    select(name);
+  const offerPhantomApp =
+    open &&
+    /android|iphone|ipad|ipod/i.test(navigator.userAgent) &&
+    !wallets.some((w) => w.adapter.name === 'Phantom');
+
+  const choose = (adapter: Adapter) => {
     onClose();
+    // The mobile wallet connects and signs in one step, started by this tap.
+    if (adapter.name === 'Mobile Wallet Adapter') return void signInMobile(adapter);
+    onSelected();
+    select(adapter.name);
   };
 
   return (
@@ -44,7 +58,7 @@ export function WalletDialog({
         <ul className={styles.walletList}>
           {available.map(({ adapter }) => (
             <li key={adapter.name}>
-              <button type="button" className={styles.walletOption} onClick={() => choose(adapter.name)}>
+              <button type="button" className={styles.walletOption} onClick={() => choose(adapter)}>
                 {/* Wallet icons are data URIs supplied by the wallet itself. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={adapter.icon} alt="" width={28} height={28} className={styles.walletIcon} />
@@ -73,6 +87,11 @@ export function WalletDialog({
           </ul>
         </div>
       )}
+      {offerPhantomApp ? (
+        <p className={styles.noWalletText}>
+          Trouble signing in from this browser? <a href={phantomBrowseUrl()}>Open in the Phantom app</a>
+        </p>
+      ) : null}
     </Dialog>
   );
 }
